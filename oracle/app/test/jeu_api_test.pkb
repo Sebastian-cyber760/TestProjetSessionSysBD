@@ -5,8 +5,8 @@ CREATE OR REPLACE PACKAGE BODY jeu_api_test AS
   c_test CONSTANT VARCHAR2(1) := 'O';
 
   ---------------------------------------------------------------------------
-  -- Outils de préparation (arrange) et de vérification. Ils ne sont pas dans la
-  -- spécification : utPLSQL ne les exécute donc pas comme des tests.
+  -- Outils de préparation (arrange). Ils ne sont pas dans la spécification :
+  -- utPLSQL ne les exécute donc pas comme des tests.
   ---------------------------------------------------------------------------
 
   /**
@@ -91,7 +91,10 @@ CREATE OR REPLACE PACKAGE BODY jeu_api_test AS
   END associer_plateforme;
 
   /**
-   * Retourne un identifiant de jeu qui n'existe pas (le plus grand + 1).
+   * Retourne un identifiant de jeu qui n'existe pas. Le jeu est créé, puis
+   * supprimé : son identifiant, assigné par la BD, ne correspond donc plus à
+   * aucun jeu pendant le test. MAX(id_jeu) + 1 ne garantit pas toujours un
+   * identifiant libre (compte rendu du livrable 3).
    *
    * @author Sebastian Sanchez Gonzalez
    * @created 2026-11-01
@@ -100,33 +103,28 @@ CREATE OR REPLACE PACKAGE BODY jeu_api_test AS
   FUNCTION id_jeu_inexistant RETURN jeu.id_jeu%TYPE IS
     l_id_jeu jeu.id_jeu%TYPE;
   BEGIN
-    SELECT COALESCE(MAX(id_jeu), 0) + 1
-      INTO l_id_jeu
-      FROM jeu;
+    l_id_jeu := creer_jeu('Jeu supprimé');
+    DELETE FROM jeu
+     WHERE id_jeu = l_id_jeu;
     RETURN l_id_jeu;
   END id_jeu_inexistant;
 
   /**
-   * Indique si le JSON retourné par jeu_select contient un morceau de texte,
-   * par exemple '"taille":1,' (opérateur LIKE, Leçon 6).
+   * Retourne un identifiant de genre qui n'existe pas, de la même façon : le
+   * genre est créé, puis supprimé.
    *
    * @author Sebastian Sanchez Gonzalez
-   * @created 2026-11-08
-   * @param p_json: JSON retourné par jeu_select
-   * @param p_morceau: texte cherché dans p_json
-   * @return 1 si p_json contient p_morceau, sinon 0
+   * @created 2026-11-28
+   * @return id_genre: un identifiant inutilisé
    */
-  FUNCTION contient (
-    p_json    IN VARCHAR2,
-    p_morceau IN VARCHAR2
-  ) RETURN NUMBER IS
-    l_resultat NUMBER := 0;
+  FUNCTION id_genre_inexistant RETURN genre.id_genre%TYPE IS
+    l_id_genre genre.id_genre%TYPE;
   BEGIN
-    IF p_json LIKE '%' || p_morceau || '%' THEN
-      l_resultat := 1;
-    END IF;
-    RETURN l_resultat;
-  END contient;
+    l_id_genre := creer_genre;
+    DELETE FROM genre
+     WHERE id_genre = l_id_genre;
+    RETURN l_id_genre;
+  END id_genre_inexistant;
 
   ---------------------------------------------------------------------------
   -- jeu_insert (CU-06)
@@ -231,9 +229,7 @@ CREATE OR REPLACE PACKAGE BODY jeu_api_test AS
   BEGIN
     -- arrange : un concepteur valide et un identifiant de genre inutilisé
     l_id_concepteur := creer_concepteur;
-    SELECT COALESCE(MAX(id_genre), 0) + 1
-      INTO l_id_genre_faux
-      FROM genre;
+    l_id_genre_faux := id_genre_inexistant;
 
     -- act : la clé étrangère refuse le genre
     BEGIN
@@ -410,6 +406,10 @@ CREATE OR REPLACE PACKAGE BODY jeu_api_test AS
     l_total   NUMBER;
     l_attendu NUMBER;
     l_json    VARCHAR2(4000);
+    l_limite  NUMBER;
+    l_debut   NUMBER;
+    l_taille  NUMBER;
+    l_premier jeu.id_jeu%TYPE;
   BEGIN
     -- arrange : au moins un jeu existe
     l_id_jeu := creer_jeu;
@@ -420,36 +420,56 @@ CREATE OR REPLACE PACKAGE BODY jeu_api_test AS
     -- act
     l_json := jeu_api.jeu_select(p_debut => 0, p_limite => jeu_api.c_limite_max);
 
-    -- assert : taille = le plus petit nombre entre l_total et c_limite_max
+    -- assert : JSON_VALUE lit chaque clé de l'objet JSON (comme test_cours_tapi);
+    -- taille = le plus petit nombre entre l_total et c_limite_max
     IF l_total < jeu_api.c_limite_max THEN
       l_attendu := l_total;
     ELSE
       l_attendu := jeu_api.c_limite_max;
     END IF;
-    ut.expect(contient(l_json, '"limite":' || jeu_api.c_limite_max || ',')).to_equal(1);
-    ut.expect(contient(l_json, '"debut":0,')).to_equal(1);
-    ut.expect(contient(l_json, '"taille":' || l_attendu || ',')).to_equal(1);
+    l_limite  := JSON_VALUE(l_json, '$.limite');
+    l_debut   := JSON_VALUE(l_json, '$.debut');
+    l_taille  := JSON_VALUE(l_json, '$.taille');
+    l_premier := JSON_VALUE(l_json, '$.resultats[0].ID_JEU');
+    ut.expect(l_limite).to_equal(jeu_api.c_limite_max);
+    ut.expect(l_debut).to_equal(0);
+    ut.expect(l_taille).to_equal(l_attendu);
+    ut.expect(l_premier).to_(be_not_null());  -- "resultats" est un tableau d'objets
   END jeu_select_liste;
 
   PROCEDURE jeu_select_liste_vide IS
-    l_json VARCHAR2(4000);
+    l_total  NUMBER;
+    l_json   VARCHAR2(4000);
+    l_taille NUMBER;
+    l_id_jeu jeu.id_jeu%TYPE;
   BEGIN
-    -- arrange : aucun jeu (utPLSQL annule ces suppressions après le test)
-    DELETE FROM jeu_plateforme;
-    DELETE FROM jeu;
+    -- arrange : le nombre de jeux enregistrés. Le test ne supprime aucun jeu
+    -- (compte rendu du livrable 3) : il demande une page qui commence après le
+    -- dernier jeu. Le WITH de jeu_select ne lit alors aucune rangée, comme
+    -- quand aucun jeu n'est enregistré (CU-03 « Aucun jeu enregistré »).
+    SELECT COUNT(*)
+      INTO l_total
+      FROM jeu;
 
     -- act
-    l_json := jeu_api.jeu_select(p_debut => 0);
+    l_json := jeu_api.jeu_select(p_debut => l_total);
 
-    -- assert : page vide (squelette de la Leçon 9 : "resultats" est null)
-    ut.expect(contient(l_json, '"taille":0,')).to_equal(1);
-    ut.expect(contient(l_json, '"resultats":null')).to_equal(1);
+    -- assert : page vide (squelette de la Leçon 9) : "taille" vaut 0 et
+    -- "resultats" ne contient aucun jeu
+    l_taille := JSON_VALUE(l_json, '$.taille');
+    l_id_jeu := JSON_VALUE(l_json, '$.resultats[0].ID_JEU');
+    ut.expect(l_taille).to_equal(0);
+    ut.expect(l_id_jeu).to_(be_null());
   END jeu_select_liste_vide;
 
   PROCEDURE jeu_select_pagination IS
-    l_id_jeu jeu.id_jeu%TYPE;
-    l_total  NUMBER;
-    l_json   VARCHAR2(4000);
+    l_id_jeu  jeu.id_jeu%TYPE;
+    l_total   NUMBER;
+    l_json    VARCHAR2(4000);
+    l_debut   NUMBER;
+    l_taille  NUMBER;
+    l_titre_1 jeu.titre%TYPE;
+    l_titre_2 jeu.titre%TYPE;
   BEGIN
     -- arrange : au moins 3 jeux; créés en dernier, Jeu B et Jeu C reçoivent les
     -- plus grands identifiants (colonne identité)
@@ -463,17 +483,27 @@ CREATE OR REPLACE PACKAGE BODY jeu_api_test AS
     -- act : la dernière page de 2 jeux (les jeux sont triés par identifiant)
     l_json := jeu_api.jeu_select(p_debut => l_total - 2, p_limite => 2);
 
-    -- assert : Jeu B et Jeu C, mais pas Jeu A
-    ut.expect(contient(l_json, '"debut":' || (l_total - 2) || ',')).to_equal(1);
-    ut.expect(contient(l_json, '"taille":2,')).to_equal(1);
-    ut.expect(contient(l_json, 'Jeu B')).to_equal(1);
-    ut.expect(contient(l_json, 'Jeu C')).to_equal(1);
-    ut.expect(contient(l_json, 'Jeu A')).to_equal(0);
+    -- assert : Jeu B et Jeu C, mais pas Jeu A. L'ordre des deux objets du
+    -- tableau "resultats" n'est pas vérifié : JSON_ARRAYAGG n'a pas d'ORDER BY.
+    l_debut   := JSON_VALUE(l_json, '$.debut');
+    l_taille  := JSON_VALUE(l_json, '$.taille');
+    l_titre_1 := JSON_VALUE(l_json, '$.resultats[0].TITRE');
+    l_titre_2 := JSON_VALUE(l_json, '$.resultats[1].TITRE');
+    ut.expect(l_debut).to_equal(l_total - 2);
+    ut.expect(l_taille).to_equal(2);
+    ut.expect((l_titre_1 = 'Jeu B' AND l_titre_2 = 'Jeu C')
+              OR (l_titre_1 = 'Jeu C' AND l_titre_2 = 'Jeu B')).to_(be_true());
   END jeu_select_pagination;
 
   PROCEDURE jeu_select_par_id IS
-    l_id_jeu jeu.id_jeu%TYPE;
-    l_json   VARCHAR2(4000);
+    l_id_jeu         jeu.id_jeu%TYPE;
+    l_json           VARCHAR2(4000);
+    l_taille         NUMBER;
+    l_id_lu          jeu.id_jeu%TYPE;
+    l_titre          jeu.titre%TYPE;
+    l_nom_genre      genre.nom_genre%TYPE;
+    l_nom_concepteur concepteur.nom_concepteur%TYPE;
+    l_plateforme     plateforme.nom_plateforme%TYPE;
   BEGIN
     -- arrange : un jeu associé à une plateforme
     l_id_jeu := creer_jeu('Jeu lu');
@@ -483,12 +513,20 @@ CREATE OR REPLACE PACKAGE BODY jeu_api_test AS
     l_json := jeu_api.jeu_select(p_id_jeu => l_id_jeu);
 
     -- assert : la fiche détaillée du CU-05 (un seul jeu, avec son genre, son
-    -- concepteur et sa plateforme)
-    ut.expect(contient(l_json, '"taille":1,')).to_equal(1);
-    ut.expect(contient(l_json, 'Jeu lu')).to_equal(1);
-    ut.expect(contient(l_json, 'Genre de test')).to_equal(1);
-    ut.expect(contient(l_json, 'Concepteur de test')).to_equal(1);
-    ut.expect(contient(l_json, 'Plateforme de test')).to_equal(1);
+    -- concepteur et sa plateforme). Le chemin PLATEFORMES[0] vérifie aussi que
+    -- les plateformes forment un tableau JSON.
+    l_taille         := JSON_VALUE(l_json, '$.taille');
+    l_id_lu          := JSON_VALUE(l_json, '$.resultats[0].ID_JEU');
+    l_titre          := JSON_VALUE(l_json, '$.resultats[0].TITRE');
+    l_nom_genre      := JSON_VALUE(l_json, '$.resultats[0].NOM_GENRE');
+    l_nom_concepteur := JSON_VALUE(l_json, '$.resultats[0].NOM_CONCEPTEUR');
+    l_plateforme     := JSON_VALUE(l_json, '$.resultats[0].PLATEFORMES[0]');
+    ut.expect(l_taille).to_equal(1);
+    ut.expect(l_id_lu).to_equal(l_id_jeu);
+    ut.expect(l_titre).to_equal('Jeu lu');
+    ut.expect(l_nom_genre).to_equal('Genre de test');
+    ut.expect(l_nom_concepteur).to_equal('Concepteur de test');
+    ut.expect(l_plateforme).to_equal('Plateforme de test');
   END jeu_select_par_id;
 
   PROCEDURE jeu_select_introuvable IS

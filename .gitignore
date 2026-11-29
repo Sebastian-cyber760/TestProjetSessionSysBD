@@ -1,4 +1,18 @@
-# Fichier .env : valeurs réelles des variables d'environnement (identifiants et
-# chaîne de connexion de la base de données, port de l'API). Il n'est jamais
-# versionné dans GitHub; .env.example, sans valeur secrète, sert de modèle.
+# Fichier .env : valeurs réelles des variables d'environnement (mots de passe
+# d'Oracle, compte applicatif, ports). Il n'est jamais versionné dans GitHub;
+# .env.example sert de modèle. Les entrées suivantes viennent du .gitignore du
+# dépôt 3gb-docker du cours.
 .env
+
+# Dépendances Node : installées dans l'image Docker, pas sur le poste
+node_modules/
+npm-debug.log*
+
+# Journaux de l'API (backend/logs est monté dans le conteneur)
+backend/logs/*
+!backend/logs/.gitkeep
+
+# Divers
+.DS_Store
+Thumbs.db
+.vscode/

@@ -17,7 +17,7 @@ CREATE OR REPLACE PACKAGE genre_api AS
    * Une erreur est journalisée avec Logger, puis relancée avec un code du package
    * api_erreurs (-20001 = 404, -20002 = 400, -20003 = 409).
    *
-   * @author Sebastian Sanchez Gonzalez
+   * @author Sami Hassan Naib
    * @created 2026-11-01
    */
 
@@ -31,7 +31,7 @@ CREATE OR REPLACE PACKAGE genre_api AS
    *
    * @example l_id_genre := genre_api.genre_insert(p_nom_genre => 'Course', p_description => 'Jeux de course');
    *
-   * @author Sebastian Sanchez Gonzalez
+   * @author Sami Hassan Naib
    * @created 2026-11-01
    * @param p_id_genre: identifiant voulu (facultatif, NULL = assigné par la BD)
    * @param p_nom_genre: nom du genre (obligatoire, 50 caractères au maximum)
@@ -55,7 +55,7 @@ CREATE OR REPLACE PACKAGE genre_api AS
    *
    * @issue Avec COALESCE, on ne peut pas remettre la description à NULL.
    *
-   * @author Sebastian Sanchez Gonzalez
+   * @author Sami Hassan Naib
    * @created 2026-11-01
    * @param p_id_genre: identifiant du genre à modifier (obligatoire)
    * @param p_nom_genre: nouveau nom (NULL = inchangé)
@@ -77,7 +77,7 @@ CREATE OR REPLACE PACKAGE genre_api AS
    *
    * @example l_nbre := genre_api.genre_delete(p_id_genre => 4);
    *
-   * @author Sebastian Sanchez Gonzalez
+   * @author Sami Hassan Naib
    * @created 2026-11-01
    * @param p_id_genre: identifiant du genre à supprimer (obligatoire)
    * @param p_test: paramètre pour ne pas sauvegarder les tests, si 'N' alors commit
@@ -103,7 +103,7 @@ CREATE OR REPLACE PACKAGE genre_api AS
    *        la Leçon 9, diapo 31) : une page de genres aux longues descriptions peut
    *        dépasser cette taille.
    *
-   * @author Sebastian Sanchez Gonzalez
+   * @author Sami Hassan Naib
    * @created 2026-11-01
    * @param p_id_genre: identifiant du genre (NULL = tous les genres, page par page)
    * @param p_debut: position de départ de la page (0 par défaut, ignorée si p_id_genre est fourni)

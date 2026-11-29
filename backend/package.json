@@ -1,0 +1,20 @@
+{
+  "name": "api-gestionjeux",
+  "version": "1.0.0",
+  "description": "API REST du projet GESTIONJEUX (Groupe 1) - Express + Oracle 23ai Free, a partir du depot 3gb-docker du cours",
+  "type": "module",
+  "main": "src/server.js",
+  "scripts": {
+    "start": "node --watch src/server.js"
+  },
+  "dependencies": {
+    "cors": "2.8.6",
+    "express": "5.3.0",
+    "oracledb": "26.0.0",
+    "winston": "3.19.0"
+  },
+  "engines": {
+    "node": ">=24"
+  },
+  "license": "MIT"
+}

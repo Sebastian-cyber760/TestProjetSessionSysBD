@@ -4,13 +4,13 @@ CREATE OR REPLACE PACKAGE BODY genre_api_test AS
   c_test CONSTANT VARCHAR2(1) := 'O';
 
   ---------------------------------------------------------------------------
-  -- Outils de préparation (arrange) et de vérification, absents de la spécification
+  -- Outils de préparation (arrange), absents de la spécification
   ---------------------------------------------------------------------------
 
   /**
    * Crée un genre de test (identifiant assigné par la BD).
    *
-   * @author Sebastian Sanchez Gonzalez
+   * @author Sami Hassan Naib
    * @created 2026-11-01
    * @param p_nom_genre: nom du genre de test
    * @return id_genre: l'identifiant du genre créé
@@ -27,42 +27,23 @@ CREATE OR REPLACE PACKAGE BODY genre_api_test AS
   END creer_genre;
 
   /**
-   * Retourne un identifiant de genre qui n'existe pas (le plus grand + 1).
+   * Retourne un identifiant de genre qui n'existe pas. Le genre est créé, puis
+   * supprimé : son identifiant, assigné par la BD, ne correspond donc plus
+   * à aucun genre pendant le test. MAX(id_genre) + 1 ne garantit pas
+   * toujours un identifiant libre (compte rendu du livrable 3).
    *
-   * @author Sebastian Sanchez Gonzalez
+   * @author Sami Hassan Naib
    * @created 2026-11-01
    * @return id_genre: un identifiant inutilisé
    */
   FUNCTION id_genre_inexistant RETURN genre.id_genre%TYPE IS
     l_id_genre genre.id_genre%TYPE;
   BEGIN
-    SELECT COALESCE(MAX(id_genre), 0) + 1
-      INTO l_id_genre
-      FROM genre;
+    l_id_genre := creer_genre('Genre supprimé');
+    DELETE FROM genre
+     WHERE id_genre = l_id_genre;
     RETURN l_id_genre;
   END id_genre_inexistant;
-
-  /**
-   * Indique si le JSON retourné par genre_select contient un morceau de texte,
-   * par exemple '"taille":1,' (opérateur LIKE, Leçon 6).
-   *
-   * @author Sebastian Sanchez Gonzalez
-   * @created 2026-11-08
-   * @param p_json: JSON retourné par genre_select
-   * @param p_morceau: texte cherché dans p_json
-   * @return 1 si p_json contient p_morceau, sinon 0
-   */
-  FUNCTION contient (
-    p_json    IN VARCHAR2,
-    p_morceau IN VARCHAR2
-  ) RETURN NUMBER IS
-    l_resultat NUMBER := 0;
-  BEGIN
-    IF p_json LIKE '%' || p_morceau || '%' THEN
-      l_resultat := 1;
-    END IF;
-    RETURN l_resultat;
-  END contient;
 
   ---------------------------------------------------------------------------
   -- Tests
@@ -227,6 +208,9 @@ CREATE OR REPLACE PACKAGE BODY genre_api_test AS
   PROCEDURE genre_select_par_id IS
     l_id_genre genre.id_genre%TYPE;
     l_json     VARCHAR2(4000);
+    l_taille   NUMBER;
+    l_id_lu    genre.id_genre%TYPE;
+    l_nom_lu   genre.nom_genre%TYPE;
   BEGIN
     -- arrange
     l_id_genre := creer_genre('Genre lu');
@@ -234,9 +218,13 @@ CREATE OR REPLACE PACKAGE BODY genre_api_test AS
     -- act
     l_json := genre_api.genre_select(p_id_genre => l_id_genre);
 
-    -- assert : un seul genre, celui qui a été créé
-    ut.expect(contient(l_json, '"taille":1,')).to_equal(1);
-    ut.expect(contient(l_json, 'Genre lu')).to_equal(1);
+    -- assert : un seul genre, celui qui a été créé (JSON lu avec JSON_VALUE)
+    l_taille := JSON_VALUE(l_json, '$.taille');
+    l_id_lu  := JSON_VALUE(l_json, '$.resultats[0].ID_GENRE');
+    l_nom_lu := JSON_VALUE(l_json, '$.resultats[0].NOM_GENRE');
+    ut.expect(l_taille).to_equal(1);
+    ut.expect(l_id_lu).to_equal(l_id_genre);
+    ut.expect(l_nom_lu).to_equal('Genre lu');
   END genre_select_par_id;
 
   PROCEDURE genre_select_introuvable IS

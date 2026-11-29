@@ -4,13 +4,13 @@ CREATE OR REPLACE PACKAGE BODY plateforme_api_test AS
   c_test CONSTANT VARCHAR2(1) := 'O';
 
   ---------------------------------------------------------------------------
-  -- Outils de préparation (arrange) et de vérification, absents de la spécification
+  -- Outils de préparation (arrange), absents de la spécification
   ---------------------------------------------------------------------------
 
   /**
    * Crée une plateforme de test (identifiant assigné par la BD).
    *
-   * @author Sebastian Sanchez Gonzalez
+   * @author Hady Kaba
    * @created 2026-11-01
    * @param p_nom_plateforme: nom de la plateforme de test
    * @return id_plateforme: l'identifiant de la plateforme créée
@@ -27,42 +27,23 @@ CREATE OR REPLACE PACKAGE BODY plateforme_api_test AS
   END creer_plateforme;
 
   /**
-   * Retourne un identifiant de plateforme qui n'existe pas (le plus grand + 1).
+   * Retourne un identifiant de plateforme qui n'existe pas. La plateforme est créée, puis
+   * supprimée : son identifiant, assigné par la BD, ne correspond donc plus
+   * à aucune plateforme pendant le test. MAX(id_plateforme) + 1 ne garantit pas
+   * toujours un identifiant libre (compte rendu du livrable 3).
    *
-   * @author Sebastian Sanchez Gonzalez
+   * @author Hady Kaba
    * @created 2026-11-01
    * @return id_plateforme: un identifiant inutilisé
    */
   FUNCTION id_plateforme_inexistant RETURN plateforme.id_plateforme%TYPE IS
     l_id_plateforme plateforme.id_plateforme%TYPE;
   BEGIN
-    SELECT COALESCE(MAX(id_plateforme), 0) + 1
-      INTO l_id_plateforme
-      FROM plateforme;
+    l_id_plateforme := creer_plateforme('Plateforme supprimée');
+    DELETE FROM plateforme
+     WHERE id_plateforme = l_id_plateforme;
     RETURN l_id_plateforme;
   END id_plateforme_inexistant;
-
-  /**
-   * Indique si le JSON retourné par plateforme_select contient un morceau de texte,
-   * par exemple '"taille":1,' (opérateur LIKE, Leçon 6).
-   *
-   * @author Sebastian Sanchez Gonzalez
-   * @created 2026-11-08
-   * @param p_json: JSON retourné par plateforme_select
-   * @param p_morceau: texte cherché dans p_json
-   * @return 1 si p_json contient p_morceau, sinon 0
-   */
-  FUNCTION contient (
-    p_json    IN VARCHAR2,
-    p_morceau IN VARCHAR2
-  ) RETURN NUMBER IS
-    l_resultat NUMBER := 0;
-  BEGIN
-    IF p_json LIKE '%' || p_morceau || '%' THEN
-      l_resultat := 1;
-    END IF;
-    RETURN l_resultat;
-  END contient;
 
   ---------------------------------------------------------------------------
   -- Tests
@@ -231,6 +212,9 @@ CREATE OR REPLACE PACKAGE BODY plateforme_api_test AS
   PROCEDURE plateforme_select_par_id IS
     l_id_plateforme plateforme.id_plateforme%TYPE;
     l_json          VARCHAR2(4000);
+    l_taille        NUMBER;
+    l_id_lu         plateforme.id_plateforme%TYPE;
+    l_nom_lu        plateforme.nom_plateforme%TYPE;
   BEGIN
     -- arrange
     l_id_plateforme := creer_plateforme('Plateforme lue');
@@ -238,9 +222,13 @@ CREATE OR REPLACE PACKAGE BODY plateforme_api_test AS
     -- act
     l_json := plateforme_api.plateforme_select(p_id_plateforme => l_id_plateforme);
 
-    -- assert : une seule plateforme, celle qui a été créée
-    ut.expect(contient(l_json, '"taille":1,')).to_equal(1);
-    ut.expect(contient(l_json, 'Plateforme lue')).to_equal(1);
+    -- assert : une seule plateforme, celle qui a été créée (JSON lu avec JSON_VALUE)
+    l_taille := JSON_VALUE(l_json, '$.taille');
+    l_id_lu  := JSON_VALUE(l_json, '$.resultats[0].ID_PLATEFORME');
+    l_nom_lu := JSON_VALUE(l_json, '$.resultats[0].NOM_PLATEFORME');
+    ut.expect(l_taille).to_equal(1);
+    ut.expect(l_id_lu).to_equal(l_id_plateforme);
+    ut.expect(l_nom_lu).to_equal('Plateforme lue');
   END plateforme_select_par_id;
 
   PROCEDURE plateforme_select_introuvable IS
