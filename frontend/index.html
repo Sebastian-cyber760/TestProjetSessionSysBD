@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<!--
+  index.html - structure de la page de gestion des jeux (Leçon 12, diapo 6)
+
+  Reprise de frontend/cours.html du dépôt 3gb-docker du cours : mêmes
+  sections (recherche, détails, aide, dialogue de confirmation), mêmes
+  classes CSS et mêmes boutons. Les champs sont ceux de la table JEU, et
+  une section « Liste des jeux » s'ajoute pour le cas d'utilisation CU-03.
+-->
+<html lang="fr">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Gestion des jeux vidéo</title>
+  <!-- Inclure le fichier css externe -->
+  <link rel="stylesheet" type="text/css" href="style.css" />
+</head>
+
+<body>
+  <div class="container">
+    <header>
+      <h1>Gestion des jeux vidéo</h1>
+    </header>
+
+    <main class="card">
+      <!-- Section Recherche (CU-04) -->
+      <section id="searchSection" class="form-section">
+        <h2>Rechercher un jeu</h2>
+        <div class="input-group">
+          <label for="ID_JEU">ID du jeu</label>
+          <div class="search-row">
+            <input type="text" id="ID_JEU" name="ID_JEU" placeholder="Ex: 1" />
+            <button type="button" id="searchButton" class="btn btn-primary">
+              <span class="icon">🔍</span> Rechercher
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <hr class="divider" />
+
+      <!-- Section Détails (Formulaire) : CU-05, CU-06, CU-07 et CU-08 -->
+      <section id="detailsSection" class="form-section">
+        <div class="header-row">
+          <h2>Détails du jeu</h2>
+          <button type="button" id="newButton" class="btn btn-secondary">
+            <span class="icon">➕</span> Nouveau jeu
+          </button>
+        </div>
+
+        <form id="jsonForm">
+          <div class="form-group">
+            <label for="TITRE">Titre</label>
+            <input type="text" id="TITRE" name="TITRE" placeholder="Titre du jeu" maxlength="100" />
+            <span id="erreurTITRE" class="error-message"></span>
+          </div>
+
+          <div class="form-group">
+            <label for="DESCRIPTION">Description</label>
+            <input type="text" id="DESCRIPTION" name="DESCRIPTION" placeholder="Description courte" maxlength="500" />
+          </div>
+
+          <div class="form-group">
+            <label for="DATE_SORTIE">Date de sortie</label>
+            <input type="date" id="DATE_SORTIE" name="DATE_SORTIE" />
+          </div>
+
+          <div class="form-group">
+            <label for="PRIX">Prix ($)</label>
+            <input type="text" id="PRIX" name="PRIX" placeholder="Ex: 59.99" />
+            <span id="erreurPRIX" class="error-message"></span>
+          </div>
+
+          <div class="form-group">
+            <label for="ID_GENRE">Genre</label>
+            <select id="ID_GENRE" name="ID_GENRE">
+              <option value="">Chargement des genres...</option>
+            </select>
+            <span id="erreurGENRE" class="error-message"></span>
+          </div>
+
+          <div class="form-group">
+            <label for="ID_CONCEPTEUR">Concepteur</label>
+            <select id="ID_CONCEPTEUR" name="ID_CONCEPTEUR">
+              <option value="">Chargement des concepteurs...</option>
+            </select>
+            <span id="erreurCONCEPTEUR" class="error-message"></span>
+          </div>
+
+          <div class="form-group">
+            <label for="PLATEFORMES">Plateformes</label>
+            <input type="text" id="PLATEFORMES" name="PLATEFORMES" placeholder="Affichées après une recherche" disabled />
+          </div>
+
+          <!-- Zone de messages -->
+          <div id="messages" class="message-box"></div>
+
+          <!-- Actions -->
+          <div class="action-buttons">
+            <button type="button" id="saveButton" class="btn btn-success">
+              <span class="icon">💾</span> Enregistrer
+            </button>
+            <button type="button" id="deleteButton" class="btn btn-danger" disabled>
+              <span class="icon">🗑️</span> Supprimer
+            </button>
+          </div>
+        </form>
+      </section>
+
+      <hr class="divider" />
+
+      <!-- Section Liste (CU-03) : une page de l'API à la fois -->
+      <section id="listSection" class="form-section">
+        <div class="header-row">
+          <h2>Liste des jeux</h2>
+          <button type="button" id="refreshButton" class="btn btn-secondary">
+            <span class="icon">🔄</span> Actualiser
+          </button>
+        </div>
+
+        <table id="tableJeux">
+          <thead>
+            <tr><th>ID</th><th>Titre</th><th>Genre</th><th>Concepteur</th><th>Sortie</th><th>Prix</th></tr>
+          </thead>
+          <tbody></tbody>
+        </table>
+
+        <div class="pagination">
+          <button type="button" id="previousButton" class="btn btn-secondary" disabled>◀ Précédent</button>
+          <span id="pageInfo">Page 1</span>
+          <button type="button" id="nextButton" class="btn btn-secondary" disabled>Suivant ▶</button>
+        </div>
+      </section>
+    </main>
+
+    <!-- Aide (Details/Summary) -->
+    <details class="help-box">
+      <summary>Aide en ligne</summary>
+      <div>
+        <p><strong>Rechercher :</strong> Entrez un ID et cliquez sur la loupe, ou cliquez sur un jeu de la liste.</p>
+        <p><strong>Créer :</strong> Cliquez sur « Nouveau jeu », remplissez les champs et enregistrez.</p>
+        <p><strong>Modifier :</strong> Recherchez un jeu, modifiez les champs et enregistrez.</p>
+        <p><strong>Supprimer :</strong> Recherchez un jeu, cliquez sur « Supprimer » et confirmez.</p>
+        <p><strong>Plateformes :</strong> Elles sont affichées seulement; la page ne les modifie pas.</p>
+      </div>
+    </details>
+  </div>
+
+  <!-- Dialog Confirmation Suppression -->
+  <dialog id="dialogSupprimer" class="modal">
+    <form method="dialog" class="modal-content">
+      <h3>Confirmation</h3>
+      <p>Voulez-vous vraiment supprimer ce jeu ?</p>
+      <div class="modal-actions">
+        <button type="submit" value="oui" class="btn btn-danger">Oui, supprimer</button>
+        <button type="submit" value="non" class="btn btn-secondary">Annuler</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- Inclure le fichier JavaScript externe (module : app.js importe les autres) -->
+  <script type="module" src="app.js"></script>
+</body>
+
+</html>

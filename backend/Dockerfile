@@ -1,6 +1,7 @@
 # =====================================================================
 # Image de l'API REST
-# Repris tel quel du dépôt 3gb-docker du cours (seule cette ligne est ajoutée).
+# Repris du dépôt 3gb-docker du cours. Changement : démarrage sans --watch
+# (voir CMD), pour que Docker relance l'API quand Node s'arrête.
 #
 # node-oracledb est utilise en mode THIN : du JavaScript pur, aucun
 # Oracle Instant Client a installer. C'est ce qui rend l'image legere
@@ -27,9 +28,10 @@ COPY src ./src
 
 EXPOSE 3010
 
-# --watch est integre a Node : le serveur redemarre tout seul quand un
-# fichier de src/ change DANS le conteneur. Aucun nodemon a installer.
-# --watch-path=src surveille le DOSSIER, pas chaque fichier : la synchro
-# de « docker compose watch » remplace les fichiers (nouvel inode), et un
-# simple --watch, qui suit l'ancien fichier, ne verrait rien.
-CMD ["node", "--watch-path=src", "src/server.js"]
+# Pas de --watch : si Node plante (ex. Oracle injoignable apres les 10
+# tentatives de initPool), le processus se termine, le conteneur s'arrete et
+# la politique « restart: unless-stopped » le relance. Avec --watch, Node
+# restait en vie en attendant un changement de fichier : aucun redemarrage.
+# En developpement, « docker compose watch » copie le code puis redemarre le
+# conteneur (action sync+restart dans docker-compose.yml).
+CMD ["node", "src/server.js"]

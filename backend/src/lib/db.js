@@ -1,6 +1,7 @@
 // =====================================================================
 // lib/db.js - pool de connexions Oracle (node-oracledb, mode Thin)
-// Repris tel quel du dépôt 3gb-docker du cours (seule cette ligne est ajoutée).
+// Repris du dépôt 3gb-docker du cours. Changement : initPool vérifie
+// qu'Oracle répond vraiment (voir le commentaire de initPool).
 //
 // Mode Thin : depuis la version 6, node-oracledb parle directement le
 // protocole Oracle Net en JavaScript. Aucun Instant Client, aucune
@@ -34,15 +35,26 @@ const config = {
  * Ouvre le pool de connexions, avec quelques tentatives.
  * Meme avec depends_on/service_healthy, il arrive qu'Oracle accepte les
  * connexions quelques secondes apres avoir ete declare « healthy ».
+ *
+ * En mode Thin, createPool() reussit meme si Oracle est injoignable : les
+ * connexions sont ouvertes plus tard, en arriere-plan. On emprunte donc une
+ * connexion pour verifier que la base repond vraiment (Groupe 1, Issue #21).
+ * Apres la derniere tentative, l'erreur fait s'arreter Node : le conteneur
+ * s'arrete et « restart: unless-stopped » le relance.
  */
 export async function initPool(tentatives = 10, delaiMs = 5000) {
   for (let i = 1; i <= tentatives; i++) {
+    let pool;
     try {
-      await oracledb.createPool(config);
+      pool = await oracledb.createPool(config);
+      const connexion = await pool.getConnection();
+      await connexion.close();
       console.log(`[db] Pool ouvert sur ${config.connectString} (usager ${config.user})`);
       return;
     } catch (err) {
       console.warn(`[db] Tentative ${i}/${tentatives} echouee : ${err.message}`);
+      // Fermer le pool rate, sinon le prochain createPool refuse l'alias « default »
+      if (pool) await pool.close(0).catch(() => {});
       if (i === tentatives) throw err;
       await new Promise((r) => setTimeout(r, delaiMs));
     }
