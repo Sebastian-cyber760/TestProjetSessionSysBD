@@ -4,8 +4,8 @@
 // Repris de backend/src/server.js du dépôt 3gb-docker du cours, sans les
 // routes de démonstration (/api/etudiants et /api/cours) : elles visent des
 // tables qui n'existent pas dans le schéma GESTIONJEUX. Les routes du projet
-// (/api/jeux, /api/genres, /api/concepteurs, /api/plateformes) s'ajoutent au
-// livrable 4, avant le middleware 404.
+// (/api/jeux, /api/genres, /api/concepteurs, /api/plateformes) sont branchées
+// plus bas, avant le middleware 404.
 //
 // Toutes les routes sont préfixées par /api : c'est ce préfixe que nginx
 // relaie vers ce conteneur (voir nginx/default.conf).
@@ -16,6 +16,11 @@ import cors from "cors";
 import logger from "./lib/logger.mjs";
 import { initPool, query, closePool } from "./lib/db.js";
 import { ErreurApi, documentErreur } from "./lib/erreurs.mjs";
+import journalRequetes from "./middlewares/journalRequetes.mjs";
+import jeuxRouter from "./routes/jeux.mjs";
+import genresRouter from "./routes/genres.mjs";
+import concepteursRouter from "./routes/concepteurs.mjs";
+import plateformesRouter from "./routes/plateformes.mjs";
 
 const app = express();
 const port = Number(process.env.PORT) || 3010;
@@ -26,10 +31,7 @@ app.use(express.json());
 
 // Trace de chaque requête : visible dans « docker compose logs -f api » et
 // dans backend/logs/serveur.log
-app.use((req, res, next) => {
-  logger.log("info", `${req.method} ${req.originalUrl}`);
-  next();
-});
+app.use(journalRequetes);
 
 // ---------------------------------------------------------------------
 // Santé : confirme que l'API vit ET qu'elle parle à Oracle avec le compte
@@ -51,10 +53,12 @@ app.get("/api/sante", async (req, res) => {
 });
 
 // ---------------------------------------------------------------------
-// Livrable 4 : brancher ici les routeurs du projet, par exemple
-//   import jeuxRouter from "./routes/jeux.mjs";
-//   app.use("/api/jeux", jeuxRouter);
+// Routeurs du projet
 // ---------------------------------------------------------------------
+app.use("/api/jeux", jeuxRouter);
+app.use("/api/genres", genresRouter);
+app.use("/api/concepteurs", concepteursRouter);
+app.use("/api/plateformes", plateformesRouter);
 
 // ---------------------------------------------------------------------
 // 404 : atteint seulement si aucune route n'a répondu

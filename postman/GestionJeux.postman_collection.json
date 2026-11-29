@@ -1,0 +1,2783 @@
+{
+  "info": {
+    "_postman_id": "9692bc73-f8bb-4ed1-8032-f2565f5febfc",
+    "name": "GestionJeux – API REST (Groupe 1)",
+    "description": "Tests du serveur API REST du projet GESTIONJEUX (livrable 4).\n\nPrérequis : les conteneurs sont démarrés (docker compose up -d) et creer_env.sql a été exécuté (données initiales).\n\nExécution : Run collection (Collection Runner), dans l'ordre. Chaque dossier « Cas nominaux » crée sa propre rangée, la lit, la modifie et la supprime : la collection peut être relancée sans réinitialiser la base.\n\nVariable baseUrl : http://localhost:3010/api (accès direct à Node). Pour passer par nginx : http://localhost:8080/api.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:3010/api"
+    },
+    {
+      "key": "idGenre",
+      "value": ""
+    },
+    {
+      "key": "idConcepteur",
+      "value": ""
+    },
+    {
+      "key": "idPlateforme",
+      "value": ""
+    },
+    {
+      "key": "idJeu",
+      "value": ""
+    }
+  ],
+  "item": [
+    {
+      "name": "Santé et serveur",
+      "item": [
+        {
+          "name": "Santé de l'API et connexion Oracle",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Statut 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Connecté avec GESTIONJEUX\", () => pm.expect(pm.response.json().oracle.USAGER).to.eql(\"GESTIONJEUX\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/sante",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "sante"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Route invalide (404)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Statut 404\", () => pm.response.to.have.status(404));",
+                  "pm.test(\"Message JSON\", () => pm.expect(pm.response.json().message).to.eql(\"la route est invalide\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/inexistant",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "inexistant"
+              ]
+            }
+          }
+        },
+        {
+          "name": "JSON malformé (400)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Statut 400\", () => pm.response.to.have.status(400));",
+                  "pm.test(\"Le serveur répond en JSON et reste en vie\", () => pm.expect(pm.response.json().statusCode).to.eql(400));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/genres",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "genres"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{ \"nom_genre\": \"Test\", ",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Corps qui n'est pas un objet (400)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Statut 400\", () => pm.response.to.have.status(400));",
+                  "pm.test(\"Erreur au format JSON:API\", () => { const e = pm.response.json().errors[0]; pm.expect(e.status).to.eql(\"400\"); pm.expect(e.detail).to.be.a(\"string\"); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/genres",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "genres"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "[1, 2, 3]",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Genre",
+      "item": [
+        {
+          "name": "Cas nominaux",
+          "item": [
+            {
+              "name": "Lister les genres (page 1)",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"Statut 200\", () => pm.response.to.have.status(200));",
+                      "const p = pm.response.json();",
+                      "pm.test(\"Format de page\", () => { pm.expect(p).to.have.keys(\"limite\",\"debut\",\"taille\",\"resultats\"); pm.expect(p.taille).to.be.at.most(5); });"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/genres?debut=0&limite=5",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "genres"
+                  ],
+                  "query": [
+                    {
+                      "key": "debut",
+                      "value": "0"
+                    },
+                    {
+                      "key": "limite",
+                      "value": "5"
+                    }
+                  ]
+                }
+              }
+            },
+            {
+              "name": "Ajouter un genre",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"Statut 201\", () => pm.response.to.have.status(201));",
+                      "const id = pm.response.json().id_genre;",
+                      "pm.test(\"Identifiant retourné\", () => pm.expect(id).to.be.a(\"number\"));",
+                      "pm.test(\"En-tête Location\", () => pm.response.to.have.header(\"Location\"));",
+                      "pm.collectionVariables.set(\"idGenre\", id);"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/genres",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "genres"
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"nom_genre\": \"Simulation\",\n  \"description\": \"Jeux de simulation (test Postman)\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "Lire le genre ajouté",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"Statut 200\", () => pm.response.to.have.status(200));",
+                      "pm.test(\"Le bon genre est retourné\", () => pm.expect(pm.response.json().resultats[0].ID_GENRE).to.eql(Number(pm.collectionVariables.get(\"idGenre\"))));"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/genres/{{idGenre}}",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "genres",
+                    "{{idGenre}}"
+                  ]
+                }
+              }
+            },
+            {
+              "name": "Modifier le genre",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"Statut 200\", () => pm.response.to.have.status(200));",
+                      "pm.test(\"Une rangée modifiée\", () => pm.expect(pm.response.json().nbre_rangees).to.eql(1));"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "PUT",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/genres/{{idGenre}}",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "genres",
+                    "{{idGenre}}"
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"description\": \"Description modifiée par Postman\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "Supprimer le genre",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"Statut 204\", () => pm.response.to.have.status(204));"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "DELETE",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/genres/{{idGenre}}",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "genres",
+                    "{{idGenre}}"
+                  ]
+                }
+              }
+            }
+          ]
+        },
+        {
+          "name": "Cas d'erreur",
+          "item": [
+            {
+              "name": "Lire un genre supprimé (404)",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"Statut 404\", () => pm.response.to.have.status(404));",
+                      "pm.test(\"Erreur au format JSON:API\", () => { const e = pm.response.json().errors[0]; pm.expect(e.status).to.eql(\"404\"); pm.expect(e.detail).to.be.a(\"string\"); });"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/genres/{{idGenre}}",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "genres",
+                    "{{idGenre}}"
+                  ]
+                }
+              }
+            },
+            {
+              "name": "Lire un genre inexistant (404)",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"Statut 404\", () => pm.response.to.have.status(404));",
+                      "pm.test(\"Erreur au format JSON:API\", () => { const e = pm.response.json().errors[0]; pm.expect(e.status).to.eql(\"404\"); pm.expect(e.detail).to.be.a(\"string\"); });"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/genres/999999",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "genres",
+                    "999999"
+                  ]
+                }
+              }
+            },
+            {
+              "name": "Identifiant non numérique (400)",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"Statut 400\", () => pm.response.to.have.status(400));",
+                      "pm.test(\"Erreur au format JSON:API\", () => { const e = pm.response.json().errors[0]; pm.expect(e.status).to.eql(\"400\"); pm.expect(e.detail).to.be.a(\"string\"); });"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/genres/abc",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "genres",
+                    "abc"
+                  ]
+                }
+              }
+            },
+            {
+              "name": "Limite trop grande (400)",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"Statut 400\", () => pm.response.to.have.status(400));",
+                      "pm.test(\"Erreur au format JSON:API\", () => { const e = pm.response.json().errors[0]; pm.expect(e.status).to.eql(\"400\"); pm.expect(e.detail).to.be.a(\"string\"); });"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/genres?debut=0&limite=11",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "genres"
+                  ],
+                  "query": [
+                    {
+                      "key": "debut",
+                      "value": "0"
+                    },
+                    {
+                      "key": "limite",
+                      "value": "11"
+                    }
+                  ]
+                }
+              }
+            },
+            {
+              "name": "Ajouter sans nom_genre (400)",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"Statut 400\", () => pm.response.to.have.status(400));",
+                      "pm.test(\"Erreur au format JSON:API\", () => { const e = pm.response.json().errors[0]; pm.expect(e.status).to.eql(\"400\"); pm.expect(e.detail).to.be.a(\"string\"); });"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/genres",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "genres"
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"description\": \"Jeux de simulation (test Postman)\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "Modifier un genre inexistant (404)",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"Statut 404\", () => pm.response.to.have.status(404));",
+                      "pm.test(\"Erreur au format JSON:API\", () => { const e = pm.response.json().errors[0]; pm.expect(e.status).to.eql(\"404\"); pm.expect(e.detail).to.be.a(\"string\"); });"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "PUT",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/genres/999999",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "genres",
+                    "999999"
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"description\": \"Description modifiée par Postman\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "Supprimer un genre inexistant (404)",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"Statut 404\", () => pm.response.to.have.status(404));",
+                      "pm.test(\"Erreur au format JSON:API\", () => { const e = pm.response.json().errors[0]; pm.expect(e.status).to.eql(\"404\"); pm.expect(e.detail).to.be.a(\"string\"); });"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "DELETE",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/genres/999999",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "genres",
+                    "999999"
+                  ]
+                }
+              }
+            },
+            {
+              "name": "Identifiant déjà utilisé (409)",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"Statut 409\", () => pm.response.to.have.status(409));",
+                      "pm.test(\"Erreur au format JSON:API\", () => { const e = pm.response.json().errors[0]; pm.expect(e.status).to.eql(\"409\"); pm.expect(e.detail).to.be.a(\"string\"); });"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/genres",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "genres"
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"id_genre\": 1,\n  \"nom_genre\": \"Simulation\",\n  \"description\": \"Jeux de simulation (test Postman)\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "Supprimer un genre encore utilisé (409)",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"Statut 409\", () => pm.response.to.have.status(409));",
+                      "pm.test(\"Erreur au format JSON:API\", () => { const e = pm.response.json().errors[0]; pm.expect(e.status).to.eql(\"409\"); pm.expect(e.detail).to.be.a(\"string\"); });"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "DELETE",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/genres/1",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "genres",
+                    "1"
+                  ]
+                },
+                "description": "Le genre 1 (Action) est utilisé par le jeu GTA V."
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Concepteur",
+      "item": [
+        {
+          "name": "Cas nominaux",
+          "item": [
+            {
+              "name": "Lister les concepteurs (page 1)",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"Statut 200\", () => pm.response.to.have.status(200));",
+                      "const p = pm.response.json();",
+                      "pm.test(\"Format de page\", () => { pm.expect(p).to.have.keys(\"limite\",\"debut\",\"taille\",\"resultats\"); pm.expect(p.taille).to.be.at.most(5); });"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/concepteurs?debut=0&limite=5",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "concepteurs"
+                  ],
+                  "query": [
+                    {
+                      "key": "debut",
+                      "value": "0"
+                    },
+                    {
+                      "key": "limite",
+                      "value": "5"
+                    }
+                  ]
+                }
+              }
+            },
+            {
+              "name": "Ajouter un concepteur",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"Statut 201\", () => pm.response.to.have.status(201));",
+                      "const id = pm.response.json().id_concepteur;",
+                      "pm.test(\"Identifiant retourné\", () => pm.expect(id).to.be.a(\"number\"));",
+                      "pm.test(\"En-tête Location\", () => pm.response.to.have.header(\"Location\"));",
+                      "pm.collectionVariables.set(\"idConcepteur\", id);"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/concepteurs",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "concepteurs"
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"nom_concepteur\": \"Studio Postman\",\n  \"pays\": \"Canada\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "Lire le concepteur ajouté",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"Statut 200\", () => pm.response.to.have.status(200));",
+                      "pm.test(\"Le bon concepteur est retourné\", () => pm.expect(pm.response.json().resultats[0].ID_CONCEPTEUR).to.eql(Number(pm.collectionVariables.get(\"idConcepteur\"))));"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/concepteurs/{{idConcepteur}}",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "concepteurs",
+                    "{{idConcepteur}}"
+                  ]
+                }
+              }
+            },
+            {
+              "name": "Modifier le concepteur",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"Statut 200\", () => pm.response.to.have.status(200));",
+                      "pm.test(\"Une rangée modifiée\", () => pm.expect(pm.response.json().nbre_rangees).to.eql(1));"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "PUT",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/concepteurs/{{idConcepteur}}",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "concepteurs",
+                    "{{idConcepteur}}"
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"pays\": \"Québec\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "Supprimer le concepteur",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"Statut 204\", () => pm.response.to.have.status(204));"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "DELETE",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/concepteurs/{{idConcepteur}}",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "concepteurs",
+                    "{{idConcepteur}}"
+                  ]
+                }
+              }
+            }
+          ]
+        },
+        {
+          "name": "Cas d'erreur",
+          "item": [
+            {
+              "name": "Lire un concepteur supprimé (404)",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"Statut 404\", () => pm.response.to.have.status(404));",
+                      "pm.test(\"Erreur au format JSON:API\", () => { const e = pm.response.json().errors[0]; pm.expect(e.status).to.eql(\"404\"); pm.expect(e.detail).to.be.a(\"string\"); });"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/concepteurs/{{idConcepteur}}",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "concepteurs",
+                    "{{idConcepteur}}"
+                  ]
+                }
+              }
+            },
+            {
+              "name": "Lire un concepteur inexistant (404)",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"Statut 404\", () => pm.response.to.have.status(404));",
+                      "pm.test(\"Erreur au format JSON:API\", () => { const e = pm.response.json().errors[0]; pm.expect(e.status).to.eql(\"404\"); pm.expect(e.detail).to.be.a(\"string\"); });"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/concepteurs/999999",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "concepteurs",
+                    "999999"
+                  ]
+                }
+              }
+            },
+            {
+              "name": "Identifiant non numérique (400)",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"Statut 400\", () => pm.response.to.have.status(400));",
+                      "pm.test(\"Erreur au format JSON:API\", () => { const e = pm.response.json().errors[0]; pm.expect(e.status).to.eql(\"400\"); pm.expect(e.detail).to.be.a(\"string\"); });"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/concepteurs/abc",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "concepteurs",
+                    "abc"
+                  ]
+                }
+              }
+            },
+            {
+              "name": "Limite trop grande (400)",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"Statut 400\", () => pm.response.to.have.status(400));",
+                      "pm.test(\"Erreur au format JSON:API\", () => { const e = pm.response.json().errors[0]; pm.expect(e.status).to.eql(\"400\"); pm.expect(e.detail).to.be.a(\"string\"); });"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/concepteurs?debut=0&limite=11",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "concepteurs"
+                  ],
+                  "query": [
+                    {
+                      "key": "debut",
+                      "value": "0"
+                    },
+                    {
+                      "key": "limite",
+                      "value": "11"
+                    }
+                  ]
+                }
+              }
+            },
+            {
+              "name": "Ajouter sans nom_concepteur (400)",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"Statut 400\", () => pm.response.to.have.status(400));",
+                      "pm.test(\"Erreur au format JSON:API\", () => { const e = pm.response.json().errors[0]; pm.expect(e.status).to.eql(\"400\"); pm.expect(e.detail).to.be.a(\"string\"); });"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/concepteurs",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "concepteurs"
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"pays\": \"Canada\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "Modifier un concepteur inexistant (404)",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"Statut 404\", () => pm.response.to.have.status(404));",
+                      "pm.test(\"Erreur au format JSON:API\", () => { const e = pm.response.json().errors[0]; pm.expect(e.status).to.eql(\"404\"); pm.expect(e.detail).to.be.a(\"string\"); });"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "PUT",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/concepteurs/999999",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "concepteurs",
+                    "999999"
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"pays\": \"Québec\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "Supprimer un concepteur inexistant (404)",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"Statut 404\", () => pm.response.to.have.status(404));",
+                      "pm.test(\"Erreur au format JSON:API\", () => { const e = pm.response.json().errors[0]; pm.expect(e.status).to.eql(\"404\"); pm.expect(e.detail).to.be.a(\"string\"); });"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "DELETE",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/concepteurs/999999",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "concepteurs",
+                    "999999"
+                  ]
+                }
+              }
+            },
+            {
+              "name": "Identifiant déjà utilisé (409)",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"Statut 409\", () => pm.response.to.have.status(409));",
+                      "pm.test(\"Erreur au format JSON:API\", () => { const e = pm.response.json().errors[0]; pm.expect(e.status).to.eql(\"409\"); pm.expect(e.detail).to.be.a(\"string\"); });"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/concepteurs",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "concepteurs"
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"id_concepteur\": 1,\n  \"nom_concepteur\": \"Studio Postman\",\n  \"pays\": \"Canada\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "Supprimer un concepteur encore utilisé (409)",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"Statut 409\", () => pm.response.to.have.status(409));",
+                      "pm.test(\"Erreur au format JSON:API\", () => { const e = pm.response.json().errors[0]; pm.expect(e.status).to.eql(\"409\"); pm.expect(e.detail).to.be.a(\"string\"); });"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "DELETE",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/concepteurs/1",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "concepteurs",
+                    "1"
+                  ]
+                },
+                "description": "Le concepteur 1 (Rockstar Games) est utilisé par le jeu GTA V."
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Plateforme",
+      "item": [
+        {
+          "name": "Cas nominaux",
+          "item": [
+            {
+              "name": "Lister les plateformes (page 1)",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"Statut 200\", () => pm.response.to.have.status(200));",
+                      "const p = pm.response.json();",
+                      "pm.test(\"Format de page\", () => { pm.expect(p).to.have.keys(\"limite\",\"debut\",\"taille\",\"resultats\"); pm.expect(p.taille).to.be.at.most(5); });"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/plateformes?debut=0&limite=5",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "plateformes"
+                  ],
+                  "query": [
+                    {
+                      "key": "debut",
+                      "value": "0"
+                    },
+                    {
+                      "key": "limite",
+                      "value": "5"
+                    }
+                  ]
+                }
+              }
+            },
+            {
+              "name": "Ajouter une plateforme",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"Statut 201\", () => pm.response.to.have.status(201));",
+                      "const id = pm.response.json().id_plateforme;",
+                      "pm.test(\"Identifiant retourné\", () => pm.expect(id).to.be.a(\"number\"));",
+                      "pm.test(\"En-tête Location\", () => pm.response.to.have.header(\"Location\"));",
+                      "pm.collectionVariables.set(\"idPlateforme\", id);"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/plateformes",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "plateformes"
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"nom_plateforme\": \"Steam Deck\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "Lire la plateforme ajoutée",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"Statut 200\", () => pm.response.to.have.status(200));",
+                      "pm.test(\"Le bon plateforme est retourné\", () => pm.expect(pm.response.json().resultats[0].ID_PLATEFORME).to.eql(Number(pm.collectionVariables.get(\"idPlateforme\"))));"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/plateformes/{{idPlateforme}}",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "plateformes",
+                    "{{idPlateforme}}"
+                  ]
+                }
+              }
+            },
+            {
+              "name": "Modifier la plateforme",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"Statut 200\", () => pm.response.to.have.status(200));",
+                      "pm.test(\"Une rangée modifiée\", () => pm.expect(pm.response.json().nbre_rangees).to.eql(1));"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "PUT",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/plateformes/{{idPlateforme}}",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "plateformes",
+                    "{{idPlateforme}}"
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"nom_plateforme\": \"Steam Deck OLED\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "Supprimer la plateforme",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"Statut 204\", () => pm.response.to.have.status(204));"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "DELETE",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/plateformes/{{idPlateforme}}",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "plateformes",
+                    "{{idPlateforme}}"
+                  ]
+                }
+              }
+            }
+          ]
+        },
+        {
+          "name": "Cas d'erreur",
+          "item": [
+            {
+              "name": "Lire une plateforme supprimée (404)",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"Statut 404\", () => pm.response.to.have.status(404));",
+                      "pm.test(\"Erreur au format JSON:API\", () => { const e = pm.response.json().errors[0]; pm.expect(e.status).to.eql(\"404\"); pm.expect(e.detail).to.be.a(\"string\"); });"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/plateformes/{{idPlateforme}}",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "plateformes",
+                    "{{idPlateforme}}"
+                  ]
+                }
+              }
+            },
+            {
+              "name": "Lire une plateforme inexistante (404)",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"Statut 404\", () => pm.response.to.have.status(404));",
+                      "pm.test(\"Erreur au format JSON:API\", () => { const e = pm.response.json().errors[0]; pm.expect(e.status).to.eql(\"404\"); pm.expect(e.detail).to.be.a(\"string\"); });"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/plateformes/999999",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "plateformes",
+                    "999999"
+                  ]
+                }
+              }
+            },
+            {
+              "name": "Identifiant non numérique (400)",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"Statut 400\", () => pm.response.to.have.status(400));",
+                      "pm.test(\"Erreur au format JSON:API\", () => { const e = pm.response.json().errors[0]; pm.expect(e.status).to.eql(\"400\"); pm.expect(e.detail).to.be.a(\"string\"); });"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/plateformes/abc",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "plateformes",
+                    "abc"
+                  ]
+                }
+              }
+            },
+            {
+              "name": "Limite trop grande (400)",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"Statut 400\", () => pm.response.to.have.status(400));",
+                      "pm.test(\"Erreur au format JSON:API\", () => { const e = pm.response.json().errors[0]; pm.expect(e.status).to.eql(\"400\"); pm.expect(e.detail).to.be.a(\"string\"); });"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/plateformes?debut=0&limite=11",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "plateformes"
+                  ],
+                  "query": [
+                    {
+                      "key": "debut",
+                      "value": "0"
+                    },
+                    {
+                      "key": "limite",
+                      "value": "11"
+                    }
+                  ]
+                }
+              }
+            },
+            {
+              "name": "Ajouter sans nom_plateforme (400)",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"Statut 400\", () => pm.response.to.have.status(400));",
+                      "pm.test(\"Erreur au format JSON:API\", () => { const e = pm.response.json().errors[0]; pm.expect(e.status).to.eql(\"400\"); pm.expect(e.detail).to.be.a(\"string\"); });"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/plateformes",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "plateformes"
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "Modifier une plateforme inexistante (404)",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"Statut 404\", () => pm.response.to.have.status(404));",
+                      "pm.test(\"Erreur au format JSON:API\", () => { const e = pm.response.json().errors[0]; pm.expect(e.status).to.eql(\"404\"); pm.expect(e.detail).to.be.a(\"string\"); });"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "PUT",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/plateformes/999999",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "plateformes",
+                    "999999"
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"nom_plateforme\": \"Steam Deck OLED\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "Supprimer une plateforme inexistante (404)",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"Statut 404\", () => pm.response.to.have.status(404));",
+                      "pm.test(\"Erreur au format JSON:API\", () => { const e = pm.response.json().errors[0]; pm.expect(e.status).to.eql(\"404\"); pm.expect(e.detail).to.be.a(\"string\"); });"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "DELETE",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/plateformes/999999",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "plateformes",
+                    "999999"
+                  ]
+                }
+              }
+            },
+            {
+              "name": "Identifiant déjà utilisé (409)",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"Statut 409\", () => pm.response.to.have.status(409));",
+                      "pm.test(\"Erreur au format JSON:API\", () => { const e = pm.response.json().errors[0]; pm.expect(e.status).to.eql(\"409\"); pm.expect(e.detail).to.be.a(\"string\"); });"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/plateformes",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "plateformes"
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"id_plateforme\": 1,\n  \"nom_plateforme\": \"Steam Deck\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "Supprimer une plateforme encore utilisée (409)",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"Statut 409\", () => pm.response.to.have.status(409));",
+                      "pm.test(\"Erreur au format JSON:API\", () => { const e = pm.response.json().errors[0]; pm.expect(e.status).to.eql(\"409\"); pm.expect(e.detail).to.be.a(\"string\"); });"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "DELETE",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/plateformes/1",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "plateformes",
+                    "1"
+                  ]
+                },
+                "description": "La plateforme 1 (PlayStation 5) est associée à des jeux (table JEU_PLATEFORME)."
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Jeu",
+      "item": [
+        {
+          "name": "Cas nominaux",
+          "item": [
+            {
+              "name": "Lister les jeux (page 1)",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"Statut 200\", () => pm.response.to.have.status(200));",
+                      "const p = pm.response.json();",
+                      "pm.test(\"Format de page\", () => { pm.expect(p).to.have.keys(\"limite\",\"debut\",\"taille\",\"resultats\"); pm.expect(p.taille).to.be.at.most(5); });"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/jeux?debut=0&limite=5",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "jeux"
+                  ],
+                  "query": [
+                    {
+                      "key": "debut",
+                      "value": "0"
+                    },
+                    {
+                      "key": "limite",
+                      "value": "5"
+                    }
+                  ]
+                }
+              }
+            },
+            {
+              "name": "Ajouter un jeu",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"Statut 201\", () => pm.response.to.have.status(201));",
+                      "const id = pm.response.json().id_jeu;",
+                      "pm.test(\"Identifiant retourné\", () => pm.expect(id).to.be.a(\"number\"));",
+                      "pm.test(\"En-tête Location\", () => pm.response.to.have.header(\"Location\"));",
+                      "pm.collectionVariables.set(\"idJeu\", id);"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/jeux",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "jeux"
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"titre\": \"Zelda Tears of the Kingdom\",\n  \"description\": \"Jeu d'aventure (test Postman)\",\n  \"date_sortie\": \"2023-05-12\",\n  \"prix\": 89.99,\n  \"genre_id_genre\": 2,\n  \"concepteur_id_concepteur\": 3\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "Lire le jeu ajouté",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"Statut 200\", () => pm.response.to.have.status(200));",
+                      "pm.test(\"Le bon jeu est retourné\", () => pm.expect(pm.response.json().resultats[0].ID_JEU).to.eql(Number(pm.collectionVariables.get(\"idJeu\"))));"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/jeux/{{idJeu}}",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "jeux",
+                    "{{idJeu}}"
+                  ]
+                }
+              }
+            },
+            {
+              "name": "Modifier le jeu",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"Statut 200\", () => pm.response.to.have.status(200));",
+                      "pm.test(\"Une rangée modifiée\", () => pm.expect(pm.response.json().nbre_rangees).to.eql(1));"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "PUT",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/jeux/{{idJeu}}",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "jeux",
+                    "{{idJeu}}"
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"prix\": 69.99\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "Supprimer le jeu",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"Statut 204\", () => pm.response.to.have.status(204));"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "DELETE",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/jeux/{{idJeu}}",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "jeux",
+                    "{{idJeu}}"
+                  ]
+                }
+              }
+            }
+          ]
+        },
+        {
+          "name": "Cas d'erreur",
+          "item": [
+            {
+              "name": "Lire un jeu supprimé (404)",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"Statut 404\", () => pm.response.to.have.status(404));",
+                      "pm.test(\"Erreur au format JSON:API\", () => { const e = pm.response.json().errors[0]; pm.expect(e.status).to.eql(\"404\"); pm.expect(e.detail).to.be.a(\"string\"); });"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/jeux/{{idJeu}}",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "jeux",
+                    "{{idJeu}}"
+                  ]
+                }
+              }
+            },
+            {
+              "name": "Lire un jeu inexistant (404)",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"Statut 404\", () => pm.response.to.have.status(404));",
+                      "pm.test(\"Erreur au format JSON:API\", () => { const e = pm.response.json().errors[0]; pm.expect(e.status).to.eql(\"404\"); pm.expect(e.detail).to.be.a(\"string\"); });"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/jeux/999999",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "jeux",
+                    "999999"
+                  ]
+                }
+              }
+            },
+            {
+              "name": "Identifiant non numérique (400)",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"Statut 400\", () => pm.response.to.have.status(400));",
+                      "pm.test(\"Erreur au format JSON:API\", () => { const e = pm.response.json().errors[0]; pm.expect(e.status).to.eql(\"400\"); pm.expect(e.detail).to.be.a(\"string\"); });"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/jeux/abc",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "jeux",
+                    "abc"
+                  ]
+                }
+              }
+            },
+            {
+              "name": "Limite trop grande (400)",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"Statut 400\", () => pm.response.to.have.status(400));",
+                      "pm.test(\"Erreur au format JSON:API\", () => { const e = pm.response.json().errors[0]; pm.expect(e.status).to.eql(\"400\"); pm.expect(e.detail).to.be.a(\"string\"); });"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/jeux?debut=0&limite=11",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "jeux"
+                  ],
+                  "query": [
+                    {
+                      "key": "debut",
+                      "value": "0"
+                    },
+                    {
+                      "key": "limite",
+                      "value": "11"
+                    }
+                  ]
+                }
+              }
+            },
+            {
+              "name": "Ajouter sans titre (400)",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"Statut 400\", () => pm.response.to.have.status(400));",
+                      "pm.test(\"Erreur au format JSON:API\", () => { const e = pm.response.json().errors[0]; pm.expect(e.status).to.eql(\"400\"); pm.expect(e.detail).to.be.a(\"string\"); });"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/jeux",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "jeux"
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"description\": \"Jeu d'aventure (test Postman)\",\n  \"date_sortie\": \"2023-05-12\",\n  \"prix\": 89.99,\n  \"genre_id_genre\": 2,\n  \"concepteur_id_concepteur\": 3\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "Modifier un jeu inexistant (404)",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"Statut 404\", () => pm.response.to.have.status(404));",
+                      "pm.test(\"Erreur au format JSON:API\", () => { const e = pm.response.json().errors[0]; pm.expect(e.status).to.eql(\"404\"); pm.expect(e.detail).to.be.a(\"string\"); });"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "PUT",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/jeux/999999",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "jeux",
+                    "999999"
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"prix\": 69.99\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "Supprimer un jeu inexistant (404)",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"Statut 404\", () => pm.response.to.have.status(404));",
+                      "pm.test(\"Erreur au format JSON:API\", () => { const e = pm.response.json().errors[0]; pm.expect(e.status).to.eql(\"404\"); pm.expect(e.detail).to.be.a(\"string\"); });"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "DELETE",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/jeux/999999",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "jeux",
+                    "999999"
+                  ]
+                }
+              }
+            },
+            {
+              "name": "Identifiant déjà utilisé (409)",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"Statut 409\", () => pm.response.to.have.status(409));",
+                      "pm.test(\"Erreur au format JSON:API\", () => { const e = pm.response.json().errors[0]; pm.expect(e.status).to.eql(\"409\"); pm.expect(e.detail).to.be.a(\"string\"); });"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/jeux",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "jeux"
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"id_jeu\": 1,\n  \"titre\": \"Zelda Tears of the Kingdom\",\n  \"description\": \"Jeu d'aventure (test Postman)\",\n  \"date_sortie\": \"2023-05-12\",\n  \"prix\": 89.99,\n  \"genre_id_genre\": 2,\n  \"concepteur_id_concepteur\": 3\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "Prix négatif (400)",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"Statut 400\", () => pm.response.to.have.status(400));",
+                      "pm.test(\"Erreur au format JSON:API\", () => { const e = pm.response.json().errors[0]; pm.expect(e.status).to.eql(\"400\"); pm.expect(e.detail).to.be.a(\"string\"); });"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/jeux",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "jeux"
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"titre\": \"Jeu invalide\",\n  \"prix\": -5,\n  \"genre_id_genre\": 1,\n  \"concepteur_id_concepteur\": 1\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "Genre inexistant (400)",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"Statut 400\", () => pm.response.to.have.status(400));",
+                      "pm.test(\"Erreur au format JSON:API\", () => { const e = pm.response.json().errors[0]; pm.expect(e.status).to.eql(\"400\"); pm.expect(e.detail).to.be.a(\"string\"); });"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/jeux",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "jeux"
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"titre\": \"Jeu invalide\",\n  \"prix\": 10,\n  \"genre_id_genre\": 999999,\n  \"concepteur_id_concepteur\": 1\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "Concepteur inexistant (400)",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"Statut 400\", () => pm.response.to.have.status(400));",
+                      "pm.test(\"Erreur au format JSON:API\", () => { const e = pm.response.json().errors[0]; pm.expect(e.status).to.eql(\"400\"); pm.expect(e.detail).to.be.a(\"string\"); });"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/jeux",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "jeux"
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"titre\": \"Jeu invalide\",\n  \"prix\": 10,\n  \"genre_id_genre\": 1,\n  \"concepteur_id_concepteur\": 999999\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "Date mal formée (400)",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"Statut 400\", () => pm.response.to.have.status(400));",
+                      "pm.test(\"Erreur au format JSON:API\", () => { const e = pm.response.json().errors[0]; pm.expect(e.status).to.eql(\"400\"); pm.expect(e.detail).to.be.a(\"string\"); });"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/jeux",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "jeux"
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"titre\": \"Jeu invalide\",\n  \"prix\": 10,\n  \"genre_id_genre\": 1,\n  \"concepteur_id_concepteur\": 1,\n  \"date_sortie\": \"12/05/2023\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "Prix non numérique (400)",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"Statut 400\", () => pm.response.to.have.status(400));",
+                      "pm.test(\"Erreur au format JSON:API\", () => { const e = pm.response.json().errors[0]; pm.expect(e.status).to.eql(\"400\"); pm.expect(e.detail).to.be.a(\"string\"); });"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/jeux",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "jeux"
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"titre\": \"Jeu invalide\",\n  \"prix\": \"gratuit\",\n  \"genre_id_genre\": 1,\n  \"concepteur_id_concepteur\": 1\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "Titre trop long (400)",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"Statut 400\", () => pm.response.to.have.status(400));",
+                      "pm.test(\"Erreur au format JSON:API\", () => { const e = pm.response.json().errors[0]; pm.expect(e.status).to.eql(\"400\"); pm.expect(e.detail).to.be.a(\"string\"); });"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/jeux",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "jeux"
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"titre\": \"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\",\n  \"prix\": 10,\n  \"genre_id_genre\": 1,\n  \"concepteur_id_concepteur\": 1\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "Modifier avec un prix négatif (400)",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"Statut 400\", () => pm.response.to.have.status(400));",
+                      "pm.test(\"Erreur au format JSON:API\", () => { const e = pm.response.json().errors[0]; pm.expect(e.status).to.eql(\"400\"); pm.expect(e.detail).to.be.a(\"string\"); });"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "PUT",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/jeux/1",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "jeux",
+                    "1"
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"prix\": -1\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
