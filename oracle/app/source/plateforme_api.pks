@@ -17,7 +17,7 @@ CREATE OR REPLACE PACKAGE plateforme_api AS
    * Une erreur est journalisée avec Logger, puis relancée avec un code du package
    * api_erreurs (-20001 = 404, -20002 = 400, -20003 = 409).
    *
-   * @author Sebastian Sanchez Gonzalez
+   * @author Hady Kaba
    * @created 2026-11-01
    */
 
@@ -31,7 +31,7 @@ CREATE OR REPLACE PACKAGE plateforme_api AS
    *
    * @example l_id := plateforme_api.plateforme_insert(p_nom_plateforme => 'Nintendo Switch 2');
    *
-   * @author Sebastian Sanchez Gonzalez
+   * @author Hady Kaba
    * @created 2026-11-01
    * @param p_id_plateforme: identifiant voulu (facultatif, NULL = assigné par la BD)
    * @param p_nom_plateforme: nom de la plateforme (obligatoire, 50 caractères au maximum)
@@ -51,7 +51,7 @@ CREATE OR REPLACE PACKAGE plateforme_api AS
    *
    * @example l_nbre := plateforme_api.plateforme_update(p_id_plateforme => 4, p_nom_plateforme => 'PC (Windows)');
    *
-   * @author Sebastian Sanchez Gonzalez
+   * @author Hady Kaba
    * @created 2026-11-01
    * @param p_id_plateforme: identifiant de la plateforme à modifier (obligatoire)
    * @param p_nom_plateforme: nouveau nom (NULL = inchangé)
@@ -71,7 +71,7 @@ CREATE OR REPLACE PACKAGE plateforme_api AS
    *
    * @example l_nbre := plateforme_api.plateforme_delete(p_id_plateforme => 4);
    *
-   * @author Sebastian Sanchez Gonzalez
+   * @author Hady Kaba
    * @created 2026-11-01
    * @param p_id_plateforme: identifiant de la plateforme à supprimer (obligatoire)
    * @param p_test: paramètre pour ne pas sauvegarder les tests, si 'N' alors commit
@@ -94,7 +94,7 @@ CREATE OR REPLACE PACKAGE plateforme_api AS
    *
    * @example SELECT plateforme_api.plateforme_select(p_id_plateforme => 1) FROM dual;
    *
-   * @author Sebastian Sanchez Gonzalez
+   * @author Hady Kaba
    * @created 2026-11-01
    * @param p_id_plateforme: identifiant de la plateforme (NULL = toutes, page par page)
    * @param p_debut: position de départ de la page (0 par défaut, ignorée si p_id_plateforme est fourni)

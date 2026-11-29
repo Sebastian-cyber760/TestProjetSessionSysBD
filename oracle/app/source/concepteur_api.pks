@@ -17,7 +17,7 @@ CREATE OR REPLACE PACKAGE concepteur_api AS
    * Une erreur est journalisée avec Logger, puis relancée avec un code du package
    * api_erreurs (-20001 = 404, -20002 = 400, -20003 = 409).
    *
-   * @author Sebastian Sanchez Gonzalez
+   * @author Maxime Maindron
    * @created 2026-11-01
    */
 
@@ -31,7 +31,7 @@ CREATE OR REPLACE PACKAGE concepteur_api AS
    *
    * @example l_id := concepteur_api.concepteur_insert(p_nom_concepteur => 'Capcom', p_pays => 'Japon');
    *
-   * @author Sebastian Sanchez Gonzalez
+   * @author Maxime Maindron
    * @created 2026-11-01
    * @param p_id_concepteur: identifiant voulu (facultatif, NULL = assigné par la BD)
    * @param p_nom_concepteur: nom du concepteur (obligatoire, 100 caractères au maximum)
@@ -55,7 +55,7 @@ CREATE OR REPLACE PACKAGE concepteur_api AS
    *
    * @issue Avec COALESCE, on ne peut pas remettre le pays à NULL.
    *
-   * @author Sebastian Sanchez Gonzalez
+   * @author Maxime Maindron
    * @created 2026-11-01
    * @param p_id_concepteur: identifiant du concepteur à modifier (obligatoire)
    * @param p_nom_concepteur: nouveau nom (NULL = inchangé)
@@ -77,7 +77,7 @@ CREATE OR REPLACE PACKAGE concepteur_api AS
    *
    * @example l_nbre := concepteur_api.concepteur_delete(p_id_concepteur => 4);
    *
-   * @author Sebastian Sanchez Gonzalez
+   * @author Maxime Maindron
    * @created 2026-11-01
    * @param p_id_concepteur: identifiant du concepteur à supprimer (obligatoire)
    * @param p_test: paramètre pour ne pas sauvegarder les tests, si 'N' alors commit
@@ -104,7 +104,7 @@ CREATE OR REPLACE PACKAGE concepteur_api AS
    *        la Leçon 9, diapo 31) : une page de concepteurs aux longues descriptions peut
    *        dépasser cette taille.
    *
-   * @author Sebastian Sanchez Gonzalez
+   * @author Maxime Maindron
    * @created 2026-11-01
    * @param p_id_concepteur: identifiant du concepteur (NULL = tous, page par page)
    * @param p_debut: position de départ de la page (0 par défaut, ignorée si p_id_concepteur est fourni)

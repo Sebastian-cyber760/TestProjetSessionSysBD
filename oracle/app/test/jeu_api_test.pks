@@ -1,6 +1,7 @@
 ---- TESTS UNITAIRES DE jeu_api (utPLSQL) : SPÉCIFICATION ----
 CREATE OR REPLACE PACKAGE jeu_api_test AS
   --%suite(jeu_api : tests unitaires de l'API de l'entité JEU)
+  --%rollback(auto)
 
   /**
    * Tests unitaires de jeu_api avec utPLSQL (Leçon 9, diapos 60 à 63).
@@ -9,10 +10,14 @@ CREATE OR REPLACE PACKAGE jeu_api_test AS
    *   act     : il appelle une fonction de l'API avec p_test => 'O' (ni COMMIT ni ROLLBACK);
    *   assert  : il vérifie le résultat avec ut.expect. Pour une erreur attendue, un
    *             sous-bloc (Leçon 7, diapo 32) attrape l'exception nommée de api_erreurs,
-   *             puis ut.expect vérifie son code.
-   * utPLSQL annule tout après chaque test : les tests ne dépendent ni de leur ordre,
-   * ni des autres tests, ni des données de 02_peuplement.sql, et ils laissent la
-   * base inchangée (meilleures pratiques, Leçon 9, diapo 63).
+   *             puis ut.expect vérifie son code. Le JSON retourné par jeu_select est
+   *             lu avec JSON_VALUE (comme test_cours_tapi, l'exemple du cours) : le
+   *             test vérifie ainsi la structure du JSON, pas seulement un texte.
+   * Annotation rollback(auto) de la suite (cheatsheet utPLSQL : c'est le comportement
+   * par défaut, écrit ici pour qu'il soit visible) : utPLSQL annule tout après chaque
+   * test. Les tests ne dépendent ni de leur ordre, ni des autres tests, ni des
+   * données de 02_peuplement.sql, et ils laissent la base inchangée (meilleures
+   * pratiques, Leçon 9, diapo 63). Aucun test ne supprime les données existantes.
    * Les tests couvrent le déroulement nominal et les déroulements alternatifs des
    * cas d'utilisation CU-03 à CU-08 de l'analyse préliminaire.
    *
@@ -53,7 +58,7 @@ CREATE OR REPLACE PACKAGE jeu_api_test AS
   --%test(CU-03 : jeu_select retourne la première page de la liste des jeux)
   PROCEDURE jeu_select_liste;
 
-  --%test(CU-03 Aucun jeu enregistré : jeu_select retourne une page vide - taille 0)
+  --%test(CU-03 Aucun jeu à afficher : une page qui commence après le dernier jeu est vide - taille 0)
   PROCEDURE jeu_select_liste_vide;
 
   --%test(CU-03 : debut et limite découpent la liste en pages)

@@ -4,13 +4,13 @@ CREATE OR REPLACE PACKAGE BODY concepteur_api_test AS
   c_test CONSTANT VARCHAR2(1) := 'O';
 
   ---------------------------------------------------------------------------
-  -- Outils de préparation (arrange) et de vérification, absents de la spécification
+  -- Outils de préparation (arrange), absents de la spécification
   ---------------------------------------------------------------------------
 
   /**
    * Crée un concepteur de test (identifiant assigné par la BD).
    *
-   * @author Sebastian Sanchez Gonzalez
+   * @author Maxime Maindron
    * @created 2026-11-01
    * @param p_nom_concepteur: nom du concepteur de test
    * @return id_concepteur: l'identifiant du concepteur créé
@@ -27,42 +27,23 @@ CREATE OR REPLACE PACKAGE BODY concepteur_api_test AS
   END creer_concepteur;
 
   /**
-   * Retourne un identifiant de concepteur qui n'existe pas (le plus grand + 1).
+   * Retourne un identifiant de concepteur qui n'existe pas. Le concepteur est créé, puis
+   * supprimé : son identifiant, assigné par la BD, ne correspond donc plus
+   * à aucun concepteur pendant le test. MAX(id_concepteur) + 1 ne garantit pas
+   * toujours un identifiant libre (compte rendu du livrable 3).
    *
-   * @author Sebastian Sanchez Gonzalez
+   * @author Maxime Maindron
    * @created 2026-11-01
    * @return id_concepteur: un identifiant inutilisé
    */
   FUNCTION id_concepteur_inexistant RETURN concepteur.id_concepteur%TYPE IS
     l_id_concepteur concepteur.id_concepteur%TYPE;
   BEGIN
-    SELECT COALESCE(MAX(id_concepteur), 0) + 1
-      INTO l_id_concepteur
-      FROM concepteur;
+    l_id_concepteur := creer_concepteur('Concepteur supprimé');
+    DELETE FROM concepteur
+     WHERE id_concepteur = l_id_concepteur;
     RETURN l_id_concepteur;
   END id_concepteur_inexistant;
-
-  /**
-   * Indique si le JSON retourné par concepteur_select contient un morceau de texte,
-   * par exemple '"taille":1,' (opérateur LIKE, Leçon 6).
-   *
-   * @author Sebastian Sanchez Gonzalez
-   * @created 2026-11-08
-   * @param p_json: JSON retourné par concepteur_select
-   * @param p_morceau: texte cherché dans p_json
-   * @return 1 si p_json contient p_morceau, sinon 0
-   */
-  FUNCTION contient (
-    p_json    IN VARCHAR2,
-    p_morceau IN VARCHAR2
-  ) RETURN NUMBER IS
-    l_resultat NUMBER := 0;
-  BEGIN
-    IF p_json LIKE '%' || p_morceau || '%' THEN
-      l_resultat := 1;
-    END IF;
-    RETURN l_resultat;
-  END contient;
 
   ---------------------------------------------------------------------------
   -- Tests
@@ -227,6 +208,9 @@ CREATE OR REPLACE PACKAGE BODY concepteur_api_test AS
   PROCEDURE concepteur_select_par_id IS
     l_id_concepteur concepteur.id_concepteur%TYPE;
     l_json          VARCHAR2(4000);
+    l_taille        NUMBER;
+    l_id_lu         concepteur.id_concepteur%TYPE;
+    l_nom_lu        concepteur.nom_concepteur%TYPE;
   BEGIN
     -- arrange
     l_id_concepteur := creer_concepteur('Concepteur lu');
@@ -234,9 +218,13 @@ CREATE OR REPLACE PACKAGE BODY concepteur_api_test AS
     -- act
     l_json := concepteur_api.concepteur_select(p_id_concepteur => l_id_concepteur);
 
-    -- assert : un seul concepteur, celui qui a été créé
-    ut.expect(contient(l_json, '"taille":1,')).to_equal(1);
-    ut.expect(contient(l_json, 'Concepteur lu')).to_equal(1);
+    -- assert : un seul concepteur, celui qui a été créé (JSON lu avec JSON_VALUE)
+    l_taille := JSON_VALUE(l_json, '$.taille');
+    l_id_lu  := JSON_VALUE(l_json, '$.resultats[0].ID_CONCEPTEUR');
+    l_nom_lu := JSON_VALUE(l_json, '$.resultats[0].NOM_CONCEPTEUR');
+    ut.expect(l_taille).to_equal(1);
+    ut.expect(l_id_lu).to_equal(l_id_concepteur);
+    ut.expect(l_nom_lu).to_equal('Concepteur lu');
   END concepteur_select_par_id;
 
   PROCEDURE concepteur_select_introuvable IS

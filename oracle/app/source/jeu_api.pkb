@@ -275,7 +275,6 @@ CREATE OR REPLACE PACKAGE BODY jeu_api AS
   ) RETURN NUMBER AS
     l_scope        logger_logs.scope%TYPE := gc_scope_prefix || 'jeu_delete';
     l_params       logger.tab_param;
-    l_titre        jeu.titre%TYPE;
     l_nbre_rangees NUMBER;
   BEGIN
     logger.append_param(l_params, 'p_id_jeu', p_id_jeu);
@@ -290,10 +289,11 @@ CREATE OR REPLACE PACKAGE BODY jeu_api AS
     DELETE FROM jeu_plateforme
      WHERE jeu_id_jeu = p_id_jeu;
 
-    -- RETURNING récupère le titre du jeu supprimé pour le journal.
+    -- Pas de RETURNING ... INTO ici (compte rendu du livrable 3) : quand le jeu
+    -- n'existe pas, le 404 doit venir de SQL%ROWCOUNT, comme dans del_cours de
+    -- l'exemple du cours (cours_tapi) et dans les trois autres fonctions _delete.
     DELETE FROM jeu
-     WHERE id_jeu = p_id_jeu
-    RETURNING titre INTO l_titre;
+     WHERE id_jeu = p_id_jeu;
 
     l_nbre_rangees := SQL%ROWCOUNT;
 
@@ -303,7 +303,7 @@ CREATE OR REPLACE PACKAGE BODY jeu_api AS
         'Le jeu ' || p_id_jeu || ' est introuvable.');
     END IF;
 
-    logger.log_information('<<< Fin : jeu ' || p_id_jeu || ' (' || l_titre || ') supprimé.', l_scope);
+    logger.log_information('<<< Fin : jeu ' || p_id_jeu || ' supprimé.', l_scope);
 
     IF p_test = c_confirmer THEN
       COMMIT;

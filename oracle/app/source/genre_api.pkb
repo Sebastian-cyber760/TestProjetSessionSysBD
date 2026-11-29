@@ -8,7 +8,7 @@ CREATE OR REPLACE PACKAGE BODY genre_api AS
   /**
    * Vérifie l'identifiant d'un genre : entier obligatoire, plus grand que 0.
    *
-   * @author Sebastian Sanchez Gonzalez
+   * @author Sami Hassan Naib
    * @created 2026-11-01
    * @param p_id_genre: identifiant à vérifier
    * @throws -20002 (400) identifiant absent, non entier ou plus petit que 1
@@ -28,7 +28,7 @@ CREATE OR REPLACE PACKAGE BODY genre_api AS
    * Vérifie le nom d'un nouveau genre (validation proactive, sans lire la BD,
    * comme ins_client de la Leçon 9, diapo 23).
    *
-   * @author Sebastian Sanchez Gonzalez
+   * @author Sami Hassan Naib
    * @created 2026-11-01
    * @param p_nom_genre: nom du genre
    * @throws -20002 (400) nom absent

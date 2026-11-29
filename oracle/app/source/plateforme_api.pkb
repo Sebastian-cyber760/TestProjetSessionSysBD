@@ -8,7 +8,7 @@ CREATE OR REPLACE PACKAGE BODY plateforme_api AS
   /**
    * Vérifie l'identifiant d'une plateforme : entier obligatoire, plus grand que 0.
    *
-   * @author Sebastian Sanchez Gonzalez
+   * @author Hady Kaba
    * @created 2026-11-01
    * @param p_id_plateforme: identifiant à vérifier
    * @throws -20002 (400) identifiant absent, non entier ou plus petit que 1
@@ -29,7 +29,7 @@ CREATE OR REPLACE PACKAGE BODY plateforme_api AS
    * Vérifie le nom d'une nouvelle plateforme (validation proactive, sans lire la BD,
    * comme ins_client de la Leçon 9, diapo 23).
    *
-   * @author Sebastian Sanchez Gonzalez
+   * @author Hady Kaba
    * @created 2026-11-01
    * @param p_nom_plateforme: nom de la plateforme
    * @throws -20002 (400) nom absent

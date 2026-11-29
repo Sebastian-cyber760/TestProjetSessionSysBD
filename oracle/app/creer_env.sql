@@ -10,7 +10,7 @@
  * Prérequis (une fois par poste) :
  *   - utPLSQL installé comme SYS dans FREEPDB1 (document « Installation et
  *     utilisation de utPLSQ-framework », voir raccourci_sys.sql);
- *   - creer_gestionjeux.sql exécuté comme SYS (voir raccourci_sys.sql);
+ *   - 002_creer_utilisateur.sql exécuté comme SYS (voir raccourci_sys.sql);
  *   - Logger 3.1.1 installé dans GESTIONJEUX (document « Installation et
  *     utilisation de Logger », voir raccourci_gestionjeux.sql).
  */

@@ -1,17 +1,22 @@
 ---- TESTS UNITAIRES DE genre_api (utPLSQL) : SPÉCIFICATION ----
 CREATE OR REPLACE PACKAGE genre_api_test AS
   --%suite(genre_api : tests unitaires de l'API de l'entité GENRE)
+  --%rollback(auto)
 
   /**
    * Tests unitaires de genre_api avec utPLSQL (Leçon 9, diapos 60 à 63), selon le
    * même modèle que jeu_api_test : arrange, act (p_test => 'O'), assert.
    * Une erreur attendue est attrapée dans un sous-bloc (Leçon 7, diapo 32), puis
-   * ut.expect vérifie son code. utPLSQL annule tout après chaque test : la base
-   * reste inchangée.
+   * ut.expect vérifie son code. Le JSON retourné par genre_select est lu avec
+   * JSON_VALUE (comme test_cours_tapi, l'exemple du cours) : le test vérifie
+   * ainsi la structure du JSON, pas seulement un texte.
+   * Annotation rollback(auto) de la suite (cheatsheet utPLSQL : c'est le
+   * comportement par défaut, écrit ici pour qu'il soit visible) : utPLSQL
+   * annule tout après chaque test, et la base reste inchangée.
    * Proposition de la partie API, à relire et à compléter par le membre de
    * l'équipe responsable de l'entité GENRE.
    *
-   * @author Sebastian Sanchez Gonzalez
+   * @author Sami Hassan Naib
    * @created 2026-11-01
    */
 

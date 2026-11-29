@@ -8,7 +8,7 @@
 
 -- 1. Une seule fois par poste : installer Logger 3.1.1 dans GESTIONJEUX
 --    (document « Installation et utilisation de Logger », étapes 4 et 5; les
---    droits de l'étape 3 sont donnés par creer_gestionjeux.sql)
+--    droits de l'étape 3 sont donnés par 002_creer_utilisateur.sql)
 -- À spécifier : le chemin du dossier de Logger (exemple : C:\Users\sebastian\cours3GB\logger_3.1.1)
 cd "chemin"
 @logger_install.sql
