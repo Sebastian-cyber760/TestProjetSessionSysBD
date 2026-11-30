@@ -14,6 +14,8 @@
  *   - Le tableau des besoins de transfert de l'analyse (« Ajouter un jeu » :
  *     titre, description, date_sortie, prix) ne fournit pas l'identifiant.
  * Les autres tables ne changent pas.
+ * Ajout du 29 novembre : contraintes de validation UNIQUE et CHECK, à la fin du
+ * fichier, après les clés étrangères.
  */
 
 CREATE TABLE concepteur (
@@ -135,3 +137,33 @@ ALTER TABLE utilisateur_droit
 ALTER TABLE utilisateur_droit
     ADD CONSTRAINT util_droit_util_fk FOREIGN KEY ( utilisateur_id_utilisateur )
         REFERENCES utilisateur ( id_utilisateur );
+
+---- CONTRAINTES DE VALIDATION (UNIQUE ET CHECK) ----
+/*
+ * Exigées par la définition de terminé du README (label bd : « les contraintes
+ * (CHECK, NOT NULL) sont définies et nommées ») et par la grille du modèle
+ * (« PK, FK, CK, NN »). Même forme que 20_schema_applicatif.sql du dépôt
+ * 3gb-docker (uk_etudiant_matricule et ck_etudiant_courriel).
+ *   - Un courriel déjà utilisé est refusé (cas d'utilisation CU-01).
+ *   - Le prix d'un jeu est positif ou nul (exigence EF-07; jeu_api le vérifie
+ *     aussi avant d'écrire dans la table).
+ *   - Le statut d'une demande de vendeur est EN_ATTENTE, ACCEPTEE ou REFUSEE.
+ *   - Une session ne se termine pas avant d'avoir commencé.
+ */
+ALTER TABLE utilisateur
+    ADD CONSTRAINT utilisateur_courriel_uk UNIQUE ( courriel );
+
+ALTER TABLE utilisateur
+    ADD CONSTRAINT utilisateur_courriel_ck CHECK ( courriel LIKE '%@%' );
+
+ALTER TABLE droit
+    ADD CONSTRAINT droit_nom_droit_uk UNIQUE ( nom_droit );
+
+ALTER TABLE jeu
+    ADD CONSTRAINT jeu_prix_ck CHECK ( prix >= 0 );
+
+ALTER TABLE demande_vendeur
+    ADD CONSTRAINT demande_vendeur_statut_ck CHECK ( statut IN ( 'EN_ATTENTE', 'ACCEPTEE', 'REFUSEE' ) );
+
+ALTER TABLE "SESSION"
+    ADD CONSTRAINT session_dates_ck CHECK ( date_fin IS NULL OR date_fin >= date_debut );
