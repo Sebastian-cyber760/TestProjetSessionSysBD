@@ -7,6 +7,8 @@
  * Prérequis : les trois conteneurs démarrés avec « docker compose up -d --build »
  * (README, section 8). Au premier démarrage, le conteneur Oracle joue tout seul
  * oracle/init/001_schema_base.sql (tablespace, rôle et profil du cours).
+ * Les étapes 2 et 3 sont aussi faites, en une seule commande, par l'installeur
+ * 00_installer.sh (README, section 8.4.1).
  */
 
 -- 1. Se placer dans la base enfichable (document « Configuration du débogueur »)

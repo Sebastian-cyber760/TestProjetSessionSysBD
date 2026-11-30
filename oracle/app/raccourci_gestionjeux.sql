@@ -4,6 +4,8 @@
  * créer l'environnement et exécuter les tests. Ce n'est pas un script à lancer
  * d'un bloc : sélectionnez une commande (ou un groupe), puis exécutez-la avec le
  * bouton execute script. Remplacez les chemins par les vôtres.
+ * Les étapes 1 et 3 sont aussi faites, en une seule commande, par l'installeur
+ * 00_installer.sh (README, section 8.4.1).
  */
 
 -- 1. Une seule fois par poste : installer Logger 3.1.1 dans GESTIONJEUX
