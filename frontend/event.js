@@ -245,12 +245,12 @@ function choisirJeu(id_jeu) {
 }
 
 // =====================================================================
-// Pages des genres, des concepteurs et des plateformes (genres.html,
-// concepteurs.html et plateformes.html). Même déroulement que la page des
-// jeux : rechercher, nouveau, enregistrer (POST ou PUT), supprimer après
-// confirmation et liste paginée. Ce qui change d'une entité à l'autre vient
-// de sa configuration (app.js) : ressource de l'API, identifiant, champs du
-// formulaire, colonnes de la liste et messages.
+// Pages des genres, des concepteurs et des plateformes (genres/index.html,
+// concepteurs/index.html et plateformes/index.html). Même déroulement que la
+// page des jeux : rechercher, nouveau, enregistrer (POST ou PUT), supprimer
+// après confirmation et liste paginée. Ce qui change d'une entité à l'autre
+// vient de sa configuration (app.js) : ressource de l'API, identifiant, champs
+// du formulaire, colonnes de la liste et messages.
 // =====================================================================
 let entite;            // configuration de l'entité de la page (reçue de app.js)
 let refs;              // boutons, dialogue et zones de messages (reçus de app.js)

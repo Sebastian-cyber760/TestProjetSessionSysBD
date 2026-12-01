@@ -1,4 +1,4 @@
-# TestProjetSessionSysBD (Groupe 1 – Projet de session SysBD)
+# Groupe 1 – Projet de session SysBD
 
 **Système de gestion de jeux vidéo du Groupe 1** : serveur API REST (Node.js et Express) qui appelle une API PL/SQL dans une base de données Oracle, avec une interface web.
 
@@ -199,9 +199,10 @@ docs/                          Documentation du projet
   Equipe01_analysep_l2.docx    Analyse préliminaire
   Presentation_Gestion_Jeux_Video.pptx
                                Présentation du projet
-frontend/                      Pages web, une par entité, servies par nginx (Leçon 12, diapo 6)
-  index.html                   Structure de la page des jeux (page d'accueil)
-  genres.html, concepteurs.html, plateformes.html
+frontend/                      Pages web, une par entité, chacune dans son sous-répertoire, servies par nginx (Leçon 12, diapo 6)
+  index.html                   Entrée du site (http://localhost:8080) : redirige vers jeux/
+  jeux/index.html              Structure de la page des jeux (http://localhost:8080/jeux/)
+  genres/index.html, concepteurs/index.html, plateformes/index.html
                                Structure des pages des autres entités (même modèle; menu commun aux 4 pages)
   style.css                    Présentation visuelle (commune aux 4 pages)
   api.js                       Communication avec l'API (fetch vers /api/jeux, /api/genres, /api/concepteurs, /api/plateformes)
@@ -408,7 +409,7 @@ curl.exe http://localhost:8080/api/sante     # la même réponse, mais relayée 
 
 Résultat attendu : `{"statut":"ok","oracle":{...,"PDB":"FREEPDB1","USAGER":"GESTIONJEUX"}}`. Si le premier appel fonctionne et pas le second, le problème est dans `nginx/default.conf`. La même vérification se fait dans Postman : `GET http://localhost:3010/api/sante`.
 
-Ouvrir ensuite `http://localhost:8080` dans le navigateur : la page « Gestion des jeux vidéo » affiche les 4 jeux de `insert_data.sql`, et son menu mène aux pages des genres, des concepteurs et des plateformes (section 8.8).
+Ouvrir ensuite `http://localhost:8080` dans le navigateur : il redirige vers la page « Gestion des jeux vidéo » (`http://localhost:8080/jeux/`), qui affiche les 4 jeux de `insert_data.sql`; son menu mène aux pages des genres, des concepteurs et des plateformes (section 8.8).
 
 **Santé des conteneurs et redémarrage automatique** (`docker-compose.yml`) :
 
@@ -435,7 +436,7 @@ Cette commande démarre les conteneurs arrêtés, puis copie dans le conteneur `
 
 | Ce que vous modifiez | Ce qu'il faut faire |
 |---|---|
-| `frontend/*.html`, `*.js`, `*.css` | Rien : rafraîchir le navigateur |
+| `frontend/*.html`, `frontend/*/index.html`, `*.js`, `*.css` | Rien : rafraîchir le navigateur |
 | `backend/src/*.js`, `*.mjs` | Rien, si `docker compose watch` tourne |
 | `backend/package.json` (nouvelle dépendance) | `docker compose build --no-cache api`, puis `docker compose up -d` (section 8.4, « Déployer l'API ») |
 | `nginx/default.conf` | `docker compose restart web` |
@@ -526,9 +527,9 @@ La collection contient 66 requêtes, chacune avec ses tests automatiques (`pm.te
 
 Les cas nominaux créent leur propre rangée, puis la suppriment : la collection peut être relancée sans réinitialiser la base.
 
-**Interface web.** Le site `http://localhost:8080` a une page par entité, avec toutes les opérations CRUD, comme la page `cours` fournie en exemple (Projet de session, livrable 4) : les jeux (`index.html`, la page d'accueil), les genres (`genres.html`), les concepteurs (`concepteurs.html`) et les plateformes (`plateformes.html`). Un menu, en haut de chaque page, mène aux trois autres; la page affichée y est en bleu. Les visuels et la logique sont repris de `cours.html`, `cours.css`, `cours.js`, `events.js`, `api.js` et `ui.js` du dépôt `3gb-docker`. Les fichiers suivent l'organisation de la Leçon 12 (diapos 6 et 21) : chaque page a son fichier HTML, et les quatre pages partagent `style.css`, `api.js`, `ui.js`, `event.js` et `app.js`.
+**Interface web.** Le site `http://localhost:8080` a une page par entité, avec toutes les opérations CRUD, comme la page `cours` fournie en exemple (Projet de session, livrable 4). Chaque page est dans son sous-répertoire de `frontend/` : les jeux (`jeux/index.html`, adresse `/jeux/`), les genres (`genres/index.html`, adresse `/genres/`), les concepteurs (`concepteurs/index.html`, adresse `/concepteurs/`) et les plateformes (`plateformes/index.html`, adresse `/plateformes/`). L'adresse `http://localhost:8080` (`frontend/index.html`) redirige vers la page des jeux. Un menu, en haut de chaque page, mène aux trois autres; la page affichée y est en bleu. Les visuels et la logique sont repris de `cours.html`, `cours.css`, `cours.js`, `events.js`, `api.js` et `ui.js` du dépôt `3gb-docker`. Les fichiers suivent l'organisation de la Leçon 12 (diapos 6 et 21) : chaque page a son fichier HTML, et les quatre pages partagent `style.css`, `api.js`, `ui.js`, `event.js` et `app.js`, à la racine de `frontend/` (chemins `../style.css` et `../app.js`).
 
-**Page des jeux** (`index.html`), adaptée à la table JEU :
+**Page des jeux** (`jeux/index.html`), adaptée à la table JEU :
 
 | Section de la page | Cas d'utilisation | Appels à l'API |
 |---|---|---|
@@ -543,9 +544,9 @@ Les cas nominaux créent leur propre rangée, puis la suppriment : la collection
 
 | Page | Champs du formulaire | Colonnes de la liste | Appels à l'API |
 |---|---|---|---|
-| `genres.html` | nom (obligatoire, 50 caractères), description (255) | ID, nom, description | `GET`, `POST`, `PUT` et `DELETE` sur `/api/genres` et `/api/genres/{id}` |
-| `concepteurs.html` | nom (obligatoire, 100 caractères), pays (500) | ID, nom, pays | les mêmes, sur `/api/concepteurs` |
-| `plateformes.html` | nom (obligatoire, 50 caractères) | ID, nom | les mêmes, sur `/api/plateformes` |
+| `genres/index.html` | nom (obligatoire, 50 caractères), description (255) | ID, nom, description | `GET`, `POST`, `PUT` et `DELETE` sur `/api/genres` et `/api/genres/{id}` |
+| `concepteurs/index.html` | nom (obligatoire, 100 caractères), pays (500) | ID, nom, pays | les mêmes, sur `/api/concepteurs` |
+| `plateformes/index.html` | nom (obligatoire, 50 caractères) | ID, nom | les mêmes, sur `/api/plateformes` |
 
 - Les pages appellent l'API par l'adresse relative `/api` (Leçon 12, diapo 23) : nginx relaie l'appel au conteneur `api`, sans CORS.
 - Avant l'envoi, la page des jeux vérifie que le titre est présent, que le prix est un nombre positif ou nul, et qu'un genre et un concepteur sont choisis; les autres pages vérifient que le nom est présent. Les messages s'affichent sous les champs, et la longueur de chaque champ est limitée à celle de sa colonne (attribut `maxlength`).

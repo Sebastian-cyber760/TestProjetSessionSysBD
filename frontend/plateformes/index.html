@@ -1,45 +1,48 @@
 <!DOCTYPE html>
 <!--
-  genres.html - page de gestion des genres (Leçon 12, diapo 6)
+  plateformes/index.html - page de gestion des plateformes (Leçon 12, diapo 6)
 
-  Même structure que index.html (page des jeux), elle-même reprise de
+  Même structure que jeux/index.html (page des jeux), elle-même reprise de
   frontend/cours.html du dépôt 3gb-docker du cours : recherche, détails,
   liste, aide et dialogue de confirmation, avec les champs de la table
-  GENRE. Le comportement vient de app.js (configuration
-  « genres ») et de event.js.
+  PLATEFORME. Le comportement vient de app.js (configuration
+  « plateformes ») et de event.js.
+
+  Fichiers communs (dossier parent, frontend/) : style.css et app.js, qui
+  importe api.js, ui.js et event.js.
 -->
 <html lang="fr">
 
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Gestion des genres</title>
+  <title>Gestion des plateformes</title>
   <!-- Inclure le fichier css externe -->
-  <link rel="stylesheet" type="text/css" href="style.css" />
+  <link rel="stylesheet" type="text/css" href="../style.css" />
 </head>
 
-<body data-entite="genres">
+<body data-entite="plateformes">
   <div class="container">
     <!-- Menu : une page par entité -->
     <nav class="menu">
-      <a href="index.html">Jeux</a>
-      <a href="genres.html" aria-current="page">Genres</a>
-      <a href="concepteurs.html">Concepteurs</a>
-      <a href="plateformes.html">Plateformes</a>
+      <a href="../jeux/">Jeux</a>
+      <a href="../genres/">Genres</a>
+      <a href="../concepteurs/">Concepteurs</a>
+      <a href="../plateformes/" aria-current="page">Plateformes</a>
     </nav>
 
     <header>
-      <h1>Gestion des genres</h1>
+      <h1>Gestion des plateformes</h1>
     </header>
 
     <main class="card">
       <!-- Section Recherche -->
       <section id="searchSection" class="form-section">
-        <h2>Rechercher un genre</h2>
+        <h2>Rechercher une plateforme</h2>
         <div class="input-group">
-          <label for="ID_GENRE">ID du genre</label>
+          <label for="ID_PLATEFORME">ID de la plateforme</label>
           <div class="search-row">
-            <input type="text" id="ID_GENRE" name="ID_GENRE" placeholder="Ex: 1" />
+            <input type="text" id="ID_PLATEFORME" name="ID_PLATEFORME" placeholder="Ex: 1" />
             <button type="button" id="searchButton" class="btn btn-primary">
               <span class="icon">🔍</span> Rechercher
             </button>
@@ -52,22 +55,17 @@
       <!-- Section Détails (Formulaire) : consulter, ajouter, modifier et supprimer -->
       <section id="detailsSection" class="form-section">
         <div class="header-row">
-          <h2>Détails du genre</h2>
+          <h2>Détails de la plateforme</h2>
           <button type="button" id="newButton" class="btn btn-secondary">
-            <span class="icon">➕</span> Nouveau genre
+            <span class="icon">➕</span> Nouvelle plateforme
           </button>
         </div>
 
         <form id="jsonForm">
           <div class="form-group">
-            <label for="NOM_GENRE">Nom</label>
-            <input type="text" id="NOM_GENRE" name="NOM_GENRE" placeholder="Nom du genre" maxlength="50" />
-            <span id="erreurNOM_GENRE" class="error-message"></span>
-          </div>
-
-          <div class="form-group">
-            <label for="DESCRIPTION">Description</label>
-            <input type="text" id="DESCRIPTION" name="DESCRIPTION" placeholder="Description courte" maxlength="255" />
+            <label for="NOM_PLATEFORME">Nom</label>
+            <input type="text" id="NOM_PLATEFORME" name="NOM_PLATEFORME" placeholder="Nom de la plateforme" maxlength="50" />
+            <span id="erreurNOM_PLATEFORME" class="error-message"></span>
           </div>
 
           <!-- Zone de messages -->
@@ -90,7 +88,7 @@
       <!-- Section Liste : une page de l'API à la fois -->
       <section id="listSection" class="form-section">
         <div class="header-row">
-          <h2>Liste des genres</h2>
+          <h2>Liste des plateformes</h2>
           <button type="button" id="refreshButton" class="btn btn-secondary">
             <span class="icon">🔄</span> Actualiser
           </button>
@@ -98,7 +96,7 @@
 
         <table id="tableListe">
           <thead>
-            <tr><th>ID</th><th>Nom</th><th>Description</th></tr>
+            <tr><th>ID</th><th>Nom</th></tr>
           </thead>
           <tbody></tbody>
         </table>
@@ -115,10 +113,10 @@
     <details class="help-box">
       <summary>Aide en ligne</summary>
       <div>
-        <p><strong>Rechercher :</strong> Entrez un ID et cliquez sur la loupe, ou cliquez sur un genre de la liste.</p>
-        <p><strong>Créer :</strong> Cliquez sur « Nouveau genre », remplissez les champs et enregistrez.</p>
-        <p><strong>Modifier :</strong> Recherchez un genre, modifiez les champs et enregistrez. Une description laissée vide garde sa valeur actuelle.</p>
-        <p><strong>Supprimer :</strong> Recherchez un genre, cliquez sur « Supprimer » et confirmez. Un genre encore utilisé par un jeu ne peut pas être supprimé.</p>
+        <p><strong>Rechercher :</strong> Entrez un ID et cliquez sur la loupe, ou cliquez sur une plateforme de la liste.</p>
+        <p><strong>Créer :</strong> Cliquez sur « Nouvelle plateforme », remplissez les champs et enregistrez.</p>
+        <p><strong>Modifier :</strong> Recherchez une plateforme, modifiez les champs et enregistrez.</p>
+        <p><strong>Supprimer :</strong> Recherchez une plateforme, cliquez sur « Supprimer » et confirmez. Une plateforme encore associée à un jeu ne peut pas être supprimée.</p>
       </div>
     </details>
   </div>
@@ -127,7 +125,7 @@
   <dialog id="dialogSupprimer" class="modal">
     <form method="dialog" class="modal-content">
       <h3>Confirmation</h3>
-      <p>Voulez-vous vraiment supprimer ce genre ?</p>
+      <p>Voulez-vous vraiment supprimer cette plateforme ?</p>
       <div class="modal-actions">
         <button type="submit" value="oui" class="btn btn-danger">Oui, supprimer</button>
         <button type="submit" value="non" class="btn btn-secondary">Annuler</button>
@@ -136,7 +134,7 @@
   </dialog>
 
   <!-- Inclure le fichier JavaScript externe (module : app.js importe les autres) -->
-  <script type="module" src="app.js"></script>
+  <script type="module" src="../app.js"></script>
 </body>
 
 </html>
