@@ -1,12 +1,15 @@
 <!DOCTYPE html>
 <!--
-  concepteurs.html - page de gestion des concepteurs (Leçon 12, diapo 6)
+  concepteurs/index.html - page de gestion des concepteurs (Leçon 12, diapo 6)
 
-  Même structure que index.html (page des jeux), elle-même reprise de
+  Même structure que jeux/index.html (page des jeux), elle-même reprise de
   frontend/cours.html du dépôt 3gb-docker du cours : recherche, détails,
   liste, aide et dialogue de confirmation, avec les champs de la table
   CONCEPTEUR. Le comportement vient de app.js (configuration
   « concepteurs ») et de event.js.
+
+  Fichiers communs (dossier parent, frontend/) : style.css et app.js, qui
+  importe api.js, ui.js et event.js.
 -->
 <html lang="fr">
 
@@ -15,17 +18,17 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Gestion des concepteurs</title>
   <!-- Inclure le fichier css externe -->
-  <link rel="stylesheet" type="text/css" href="style.css" />
+  <link rel="stylesheet" type="text/css" href="../style.css" />
 </head>
 
 <body data-entite="concepteurs">
   <div class="container">
     <!-- Menu : une page par entité -->
     <nav class="menu">
-      <a href="index.html">Jeux</a>
-      <a href="genres.html">Genres</a>
-      <a href="concepteurs.html" aria-current="page">Concepteurs</a>
-      <a href="plateformes.html">Plateformes</a>
+      <a href="../jeux/">Jeux</a>
+      <a href="../genres/">Genres</a>
+      <a href="../concepteurs/" aria-current="page">Concepteurs</a>
+      <a href="../plateformes/">Plateformes</a>
     </nav>
 
     <header>
@@ -136,7 +139,7 @@
   </dialog>
 
   <!-- Inclure le fichier JavaScript externe (module : app.js importe les autres) -->
-  <script type="module" src="app.js"></script>
+  <script type="module" src="../app.js"></script>
 </body>
 
 </html>

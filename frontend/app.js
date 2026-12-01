@@ -3,10 +3,11 @@
 //
 // Repris de frontend/cours.js du dépôt 3gb-docker du cours (point d'entrée) :
 // références aux éléments du DOM, puis branchement des événements. Les
-// quatre pages chargent ce même fichier :
-//   - index.html (jeux) : listes déroulantes, puis première page de la liste;
-//   - genres.html, concepteurs.html et plateformes.html : l'attribut
-//     data-entite de <body> désigne leur configuration dans ENTITES.
+// quatre pages, chacune dans son sous-répertoire de frontend, chargent ce même
+// fichier (../app.js) :
+//   - jeux/index.html : listes déroulantes, puis première page de la liste;
+//   - genres/index.html, concepteurs/index.html et plateformes/index.html :
+//     l'attribut data-entite de <body> désigne leur configuration dans ENTITES.
 // =====================================================================
 import { attacherEvenements, chargerDonnees, attacherEvenementsEntite, chargerDonneesEntite } from "./event.js";
 
@@ -66,7 +67,7 @@ document.addEventListener("DOMContentLoaded", function () {
   }
 });
 
-// Page des jeux (index.html)
+// Page des jeux (jeux/index.html)
 function initialiserPageJeux() {
   // Références aux éléments du DOM
   const formElements = {
