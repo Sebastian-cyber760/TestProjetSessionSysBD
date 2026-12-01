@@ -3,8 +3,10 @@
 //
 // Repris de frontend/api.js du dépôt 3gb-docker du cours : mêmes en-têtes,
 // et la réponse est lancée (throw response) quand son statut n'est pas OK.
-// Les quatre fonctions du cours visent ici /api/jeux. S'y ajoutent la
-// lecture d'une page (liste des jeux, des genres et des concepteurs) et la
+// Les quatre fonctions du cours (rechercherCours, insererCours, modifierCours
+// et supprimerCours) reçoivent ici la ressource en paramètre : la même
+// fonction sert aux quatre pages (jeux, genres, concepteurs et plateformes).
+// S'y ajoutent la lecture d'une page (listes et listes déroulantes) et la
 // lecture du message d'erreur envoyé par l'API.
 // =====================================================================
 
@@ -19,36 +21,38 @@ const ENTETES_JSON = { Accept: "application/json", "Content-Type": "application/
 // Nombre maximal de rangées par page accepté par l'API (c_limite_max des packages)
 const LIMITE_MAX = 10;
 
-export async function rechercherJeu(id_jeu) {
-  const response = await fetch(`${HOST}/jeux/${id_jeu}`);
+// Une rangée d'une ressource, par son identifiant : l'API renvoie une page
+// d'un seul élément { limite, debut, taille, resultats: [...] }
+export async function rechercher(ressource, id) {
+  const response = await fetch(`${HOST}/${ressource}/${id}`);
   if (!response.ok) throw response;
   return normaliserPage(await response.json());
 }
 
-export async function insererJeu(jeuData) {
-  const response = await fetch(`${HOST}/jeux`, {
+export async function inserer(ressource, donnees) {
+  const response = await fetch(`${HOST}/${ressource}`, {
     method: "POST",
     headers: ENTETES_JSON,
-    body: JSON.stringify(jeuData),
+    body: JSON.stringify(donnees),
     redirect: "follow",
   });
   if (!response.ok) throw response;
-  return response.json(); // { id_jeu: n }
+  return response.json(); // ex. { id_jeu: n } ou { id_genre: n }
 }
 
-export async function modifierJeu(id_jeu, jeuData) {
-  const response = await fetch(`${HOST}/jeux/${id_jeu}`, {
+export async function modifier(ressource, id, donnees) {
+  const response = await fetch(`${HOST}/${ressource}/${id}`, {
     method: "PUT",
     headers: ENTETES_JSON,
-    body: JSON.stringify(jeuData),
+    body: JSON.stringify(donnees),
     redirect: "follow",
   });
   if (!response.ok) throw response;
-  return response.json(); // { id_jeu: n, nbre_rangees: 1 }
+  return response.json(); // ex. { id_jeu: n, nbre_rangees: 1 }
 }
 
-export async function supprimerJeu(id_jeu) {
-  const response = await fetch(`${HOST}/jeux/${id_jeu}`, {
+export async function supprimer(ressource, id) {
+  const response = await fetch(`${HOST}/${ressource}/${id}`, {
     method: "DELETE",
     headers: { Accept: "application/json" },
     redirect: "follow",
@@ -56,6 +60,23 @@ export async function supprimerJeu(id_jeu) {
   if (!response.ok) throw response;
   // 204 No Content : le corps est vide, response.json() provoquerait une erreur (diapo 28)
   return response;
+}
+
+// Page des jeux (event.js) : les mêmes fonctions, pour la ressource jeux
+export function rechercherJeu(id_jeu) {
+  return rechercher("jeux", id_jeu);
+}
+
+export function insererJeu(jeuData) {
+  return inserer("jeux", jeuData);
+}
+
+export function modifierJeu(id_jeu, jeuData) {
+  return modifier("jeux", id_jeu, jeuData);
+}
+
+export function supprimerJeu(id_jeu) {
+  return supprimer("jeux", id_jeu);
 }
 
 // Une page d'une ressource (jeux, genres, concepteurs ou plateformes) :

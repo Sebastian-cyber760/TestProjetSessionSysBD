@@ -1,3 +1,10 @@
 # Scripts shell : fins de ligne LF, même sous Windows (sinon
 # « $'\r': command not found »). Modèle : .gitattributes du dépôt 3gb-docker.
 *.sh text eol=lf
+
+# Scripts SQL et PL/SQL joués par SQL*Plus dans le conteneur Linux
+# (docker compose exec, README section 8.4) : fins de ligne LF aussi, même
+# quand le dépôt est cloné sous Windows.
+*.sql text eol=lf
+*.pks text eol=lf
+*.pkb text eol=lf

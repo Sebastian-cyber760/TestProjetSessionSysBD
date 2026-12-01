@@ -6,6 +6,8 @@
   sections (recherche, détails, aide, dialogue de confirmation), mêmes
   classes CSS et mêmes boutons. Les champs sont ceux de la table JEU, et
   une section « Liste des jeux » s'ajoute pour le cas d'utilisation CU-03.
+  Le menu mène aux pages des genres, des concepteurs et des plateformes,
+  construites sur le même modèle.
 -->
 <html lang="fr">
 
@@ -19,6 +21,14 @@
 
 <body>
   <div class="container">
+    <!-- Menu : une page par entité -->
+    <nav class="menu">
+      <a href="index.html" aria-current="page">Jeux</a>
+      <a href="genres.html">Genres</a>
+      <a href="concepteurs.html">Concepteurs</a>
+      <a href="plateformes.html">Plateformes</a>
+    </nav>
+
     <header>
       <h1>Gestion des jeux vidéo</h1>
     </header>
@@ -140,7 +150,7 @@
       <div>
         <p><strong>Rechercher :</strong> Entrez un ID et cliquez sur la loupe, ou cliquez sur un jeu de la liste.</p>
         <p><strong>Créer :</strong> Cliquez sur « Nouveau jeu », remplissez les champs et enregistrez.</p>
-        <p><strong>Modifier :</strong> Recherchez un jeu, modifiez les champs et enregistrez.</p>
+        <p><strong>Modifier :</strong> Recherchez un jeu, modifiez les champs et enregistrez. Une description ou une date laissée vide garde sa valeur actuelle.</p>
         <p><strong>Supprimer :</strong> Recherchez un jeu, cliquez sur « Supprimer » et confirmez.</p>
         <p><strong>Plateformes :</strong> Elles sont affichées seulement; la page ne les modifie pas.</p>
       </div>

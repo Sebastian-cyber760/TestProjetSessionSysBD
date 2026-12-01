@@ -1,10 +1,12 @@
 /*
-  style.css - présentation visuelle de la page (Leçon 12, diapo 6)
+  style.css - présentation visuelle des pages (Leçon 12, diapo 6)
 
   Repris de frontend/cours.css du dépôt 3gb-docker du cours. Ajouts pour les
   champs propres au jeu : les listes déroulantes (select), la date et le champ
   en lecture seule ont le même style que les zones de texte. Le tableau de la
-  liste reprend les règles « table » de frontend/style.css du même dépôt.
+  liste reprend les règles « table » de frontend/style.css du même dépôt. Le
+  menu commun aux quatre pages (jeux, genres, concepteurs et plateformes)
+  reprend les couleurs et les coins arrondis des boutons.
 */
 :root {
   --primary-color: #007bff;
@@ -40,6 +42,32 @@ body {
 header {
   text-align: center;
   margin-bottom: 2rem;
+}
+
+/* Menu des pages : la page affichée est marquée par aria-current="page" */
+.menu {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.5rem;
+  margin-bottom: 1.5rem;
+}
+
+.menu a {
+  padding: 0.4rem 1rem;
+  border-radius: var(--radius);
+  color: var(--primary-color);
+  font-weight: 500;
+  text-decoration: none;
+}
+
+.menu a:hover {
+  background-color: #e9ecef;
+}
+
+.menu a[aria-current="page"] {
+  color: #fff;
+  background-color: var(--primary-color);
 }
 
 h1 {
@@ -212,7 +240,7 @@ input:disabled {
   min-height: 1.5rem;
 }
 
-/* Liste des jeux (règles « table » de frontend/style.css de 3gb-docker) */
+/* Listes des pages (règles « table » de frontend/style.css de 3gb-docker) */
 table {
   border-collapse: collapse;
   width: 100%;

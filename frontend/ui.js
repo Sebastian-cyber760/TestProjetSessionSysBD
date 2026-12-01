@@ -5,7 +5,9 @@
 // communique pas avec le backend : il affiche les messages, les erreurs
 // de validation et le dialogue de confirmation, et remplit les champs.
 // Ajouts pour le jeu : listes déroulantes et tableau de la liste, créés
-// avec createElement (Leçon 12, diapo 9).
+// avec createElement (Leçon 12, diapo 9). Ajouts pour les pages des genres,
+// des concepteurs et des plateformes : le formulaire et le tableau, d'après
+// la configuration de l'entité (app.js).
 // =====================================================================
 
 // Compte à rebours en cours : un nouveau message remplace le précédent
@@ -105,16 +107,58 @@ export function afficherJeux(tbody, jeux, choisirJeu) {
   }
 }
 
-// Une seule ligne dans le tableau : liste vide ou erreur
-export function afficherMessageTableau(tbody, message, estErreur) {
+// Une seule ligne dans le tableau : liste vide ou erreur. nbColonnes : nombre
+// de colonnes du tableau (6 pour la liste des jeux).
+export function afficherMessageTableau(tbody, message, estErreur, nbColonnes = 6) {
   tbody.innerHTML = "";
   const ligne = document.createElement("tr");
   const cellule = document.createElement("td");
-  cellule.colSpan = 6;
+  cellule.colSpan = nbColonnes;
   cellule.textContent = message;
   cellule.style.color = estErreur ? "red" : "";
   ligne.appendChild(cellule);
   tbody.appendChild(ligne);
+}
+
+// ---------------------------------------------------------------------
+// Pages des genres, des concepteurs et des plateformes : chaque champ de la
+// configuration (app.js) connaît son élément (element) et sa colonne (id).
+// ---------------------------------------------------------------------
+
+// Vide les champs du formulaire (pas le champ de recherche)
+export function initialiserChampsEntite(champs) {
+  for (const champ of champs) {
+    champ.element.value = "";
+  }
+}
+
+// Remplit le formulaire avec une rangée reçue de l'API (clés en majuscules)
+export function remplirChampsEntite(champs, rangee) {
+  for (const champ of champs) {
+    champ.element.value = rangee[champ.id] ?? "";
+  }
+}
+
+// Lignes du tableau, une cellule par colonne; un clic sur une ligne affiche
+// la rangée dans le formulaire
+export function afficherListe(tbody, rangees, colonnes, champId, choisir, texteVide) {
+  if (rangees.length === 0) {
+    afficherMessageTableau(tbody, texteVide, false, colonnes.length);
+    return;
+  }
+  tbody.innerHTML = "";
+  for (const rangee of rangees) {
+    const ligne = document.createElement("tr");
+    ligne.className = "cliquable";
+    ligne.title = "Afficher dans le formulaire";
+    for (const colonne of colonnes) {
+      const cellule = document.createElement("td");
+      cellule.textContent = rangee[colonne] ?? "";
+      ligne.appendChild(cellule);
+    }
+    ligne.addEventListener("click", () => choisir(rangee[champId]));
+    tbody.appendChild(ligne);
+  }
 }
 
 // Oracle envoie une date au format ISO (ex. 2013-09-17T00:00:00);

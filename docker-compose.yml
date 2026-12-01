@@ -44,8 +44,10 @@ services:
       - oracle-data:/opt/oracle/oradata
       # Scripts joues UNE SEULE FOIS, a la toute premiere creation de la base
       - ./oracle/init:/container-entrypoint-initdb.d:ro
-      # Scripts applicatifs joues MANUELLEMENT par la suite (voir README)
-      - ./oracle/app:/sql:ro
+      # Scripts joues MANUELLEMENT par la suite (README, section 8.4) : le
+      # dossier oracle/ entier, pour que install.sql trouve /sql/app/... et
+      # /sql/logger/... (exemple install.sql du « Rendu attendu »)
+      - ./oracle:/sql:ro
     healthcheck:
       test: ["CMD", "healthcheck.sh"]
       interval: 10s
