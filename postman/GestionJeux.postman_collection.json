@@ -2,7 +2,7 @@
   "info": {
     "_postman_id": "9692bc73-f8bb-4ed1-8032-f2565f5febfc",
     "name": "GestionJeux – API REST (Groupe 1)",
-    "description": "Tests du serveur API REST du projet GESTIONJEUX (livrable 4).\n\nPrérequis : les conteneurs sont démarrés (docker compose up -d) et creer_env.sql a été exécuté (données initiales).\n\nExécution : Run collection (Collection Runner), dans l'ordre. Chaque dossier « Cas nominaux » crée sa propre rangée, la lit, la modifie et la supprime : la collection peut être relancée sans réinitialiser la base.\n\nVariable baseUrl : http://localhost:3010/api (accès direct à Node). Pour passer par nginx : http://localhost:8080/api.",
+    "description": "Tests du serveur API REST du projet GESTIONJEUX (livrable 4).\n\nPrérequis : les conteneurs sont démarrés (docker compose up -d) et install.sql a été exécuté (données initiales; README, section 8.4).\n\nExécution : Run collection (Collection Runner), dans l'ordre. Chaque dossier « Cas nominaux » crée sa propre rangée, la lit, la modifie et la supprime : la collection peut être relancée sans réinitialiser la base.\n\nVariable baseUrl : http://localhost:3010/api (accès direct à Node). Pour passer par nginx : http://localhost:8080/api.",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "variable": [

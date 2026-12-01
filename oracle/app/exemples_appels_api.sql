@@ -1,7 +1,7 @@
 ---- EXEMPLES D'APPELS DE L'API PL/SQL (DÉMONSTRATION) ----
 /*
  * À exécuter connecté comme GESTIONJEUX, avec le bouton execute script, après
- * creer_env.sql. Chaque appel correspond à une route REST que le serveur Node.js
+ * install.sql. Chaque appel correspond à une route REST que le serveur Node.js
  * appellera.
  * Les fonctions _select sont appelées dans un SELECT ... FROM dual. Les fonctions
  * qui modifient des données sont appelées dans un bloc anonyme, qui affiche le

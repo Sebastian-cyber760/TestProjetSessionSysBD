@@ -127,7 +127,7 @@ Une tâche passe dans **Done** seulement quand tous les critères qui la concern
 
 **`bd` – base de données et PL/SQL**
 
-- [ ] Les scripts s'exécutent sur une base vide et peuvent être rejoués (suppression puis recréation) : `creer_env.sql` va jusqu'au bout sans erreur.
+- [ ] Les scripts s'exécutent sur une base vide et peuvent être rejoués (suppression puis recréation) : `install.sql` va jusqu'au bout sans erreur.
 - [ ] Les clés primaires, les clés étrangères et les contraintes (CHECK, NOT NULL) sont définies et nommées.
 - [ ] Les packages compilent sans erreur et chaque fonction ou procédure est documentée avec le gabarit Javadoc (champ `@author` rempli).
 - [ ] Le code est instrumenté avec logger.
@@ -168,14 +168,14 @@ Chaque milestone existe dans GitHub (onglet **Issues**, puis **Milestones**) ave
 
 | Milestone | Contenu principal | Échéance |
 |---|---|---|
-| Analyse préliminaire (livrable #2) | `docs/Equipe01_analysep_l2.docx` : besoins, exigences, modèle de données, besoins de transfert, cas d'utilisation et écrans de la page web (version finale révisée le 29 novembre) | Semaine 6 |
+| Analyse préliminaire (livrable #2) | `docs/Equipe01_analysep_l2.docx` : besoins, exigences, modèle de données, besoins de transfert, cas d'utilisation et écrans des pages web (version finale révisée le 29 novembre, mise à jour le 1er décembre) | Semaine 6 |
 | Prototype API PL/SQL (livrable #3) | 16 méthodes pour 4 entités, 4 packages de tests, Javadoc, logger, scripts d'installation comme l'exemple `cours.zip` | Semaine 10 (autoévaluation en semaine 9) |
-| Corrections du livrable #3 | Corrections du compte rendu : tests unitaires, utilisateur `002_creer_utilisateur.sql`, conteneurs Docker, installation automatisée (`00_installer.sh`), organisation GitHub | Semaine 14 |
-| Serveur API REST (livrable #4) | Serveur Node.js, page web CRUD, tests Postman, documentation finale, présentation | Semaine 14 |
+| Corrections du livrable #3 | Corrections du compte rendu : tests unitaires, utilisateur `utilisateur.sql`, conteneurs Docker, installation par `install.sql` selon le rendu attendu de l'enseignante (section 8.4), organisation GitHub | Semaine 14 |
+| Serveur API REST (livrable #4) | Serveur Node.js, pages web CRUD (une par entité), tests Postman, documentation finale, présentation | Semaine 14 |
 
 ## 7. Structure du dépôt
 
-Le dépôt suit la page « Structure du projet » du document « Description du projet » et le dépôt d'exemple `3gb-docker` du cours : trois conteneurs Docker (Oracle, API Node.js et nginx) décrits dans `docker-compose.yml`. Le livrable 3 (base de données et API PL/SQL) se trouve dans `oracle/`, organisé comme l'exemple `cours.zip`. Le livrable 4 comprend le serveur API REST (`backend/`), la page web de gestion des jeux (`frontend/`) et la collection Postman (`postman/`). Les éléments marqués « produit par » n'apparaissent qu'après l'exécution du script indiqué.
+Le dépôt suit la page « Structure du projet » du document « Description du projet » et le dépôt d'exemple `3gb-docker` du cours : trois conteneurs Docker (Oracle, API Node.js et nginx) décrits dans `docker-compose.yml`. Le livrable 3 (base de données et API PL/SQL) se trouve dans `oracle/`, organisé selon le « Rendu attendu » de l'enseignante (`install.sql` et l'ordre d'exécution de la section 8.4). Le livrable 4 comprend le serveur API REST (`backend/`), les pages web de gestion des jeux, des genres, des concepteurs et des plateformes (`frontend/`) et la collection Postman (`postman/`). Les éléments marqués « produit par » n'apparaissent qu'après l'exécution du script indiqué.
 
 ```text
 backend/                       API Node.js + Express (conteneur api)
@@ -199,43 +199,44 @@ docs/                          Documentation du projet
   Equipe01_analysep_l2.docx    Analyse préliminaire
   Presentation_Gestion_Jeux_Video.pptx
                                Présentation du projet
-frontend/                      Page web de gestion des jeux, servie par nginx (Leçon 12, diapo 6)
-  index.html                   Structure de la page
-  style.css                    Présentation visuelle
-  api.js                       Communication avec l'API (fetch vers /api/jeux, /api/genres, /api/concepteurs)
+frontend/                      Pages web, une par entité, servies par nginx (Leçon 12, diapo 6)
+  index.html                   Structure de la page des jeux (page d'accueil)
+  genres.html, concepteurs.html, plateformes.html
+                               Structure des pages des autres entités (même modèle; menu commun aux 4 pages)
+  style.css                    Présentation visuelle (commune aux 4 pages)
+  api.js                       Communication avec l'API (fetch vers /api/jeux, /api/genres, /api/concepteurs, /api/plateformes)
   ui.js                        Affichage : messages, erreurs, formulaire, liste
-  event.js                     Gestion des événements et coordination
-  app.js                       Initialisation de l'application
+  event.js                     Gestion des événements et coordination (page des jeux, puis pages des autres entités)
+  app.js                       Initialisation : configuration de chaque entité et références au DOM
 nginx/
   default.conf                 Fichiers statiques de frontend/ et relais /api/ vers le conteneur api
 postman/
   GestionJeux.postman_collection.json
                                Tests de l'API : 66 requêtes, cas nominaux et cas d'erreur (section 8.8)
-oracle/
+oracle/                        Monté dans le conteneur Oracle sous /sql (section 8.4)
   init/                        Joué AUTOMATIQUEMENT, une seule fois, à la création de la base
-    001_schema_base.sql        Schéma de base du cours : tablespace TBS_3GB, rôle R_APP_3GB, profil P_COURS_3GB
-  app/                         Monté dans le conteneur Oracle sous /sql (joué par l'installeur ou à la main)
-    00_installer.sh            Installation automatique en une commande (section 8.4.1) : compte, logger, utPLSQL, creer_env.sql
-    002_creer_utilisateur.sql  Utilisateur GESTIONJEUX et ses droits (une seule fois, comme SYS)
-    003_logger_install.sql     Logger 3.1.1 en un seul fichier (repris de 3gb-docker), joué par l'installeur
-    raccourci_sys.sql          Commandes à exécuter comme SYS
-    raccourci_gestionjeux.sql  Commandes à exécuter comme GESTIONJEUX
-    creer_env.sql              Installe tout (tables, données, API, tests) et exécute les tests
-    supprimer_objets.sql       Supprime les packages et les tables du projet (logger est gardé)
-    01_creation.sql            Tables et contraintes (clés, NOT NULL, UNIQUE et CHECK)
-    02_peuplement.sql          Données initiales
-    exec_tests.sql             Exécute les 4 suites de tests
+    001_schema_base.sql        Initialisation de l'environnement Oracle : tablespace TBS_3GB, rôle R_APP_3GB, profil P_COURS_3GB
+  logger/
+    logger_install.sql         Installe logger 3.1.1 (repris de 3gb-docker; étape 2 de install.sql)
+  app/
+    install.sql                Lancé à la main : exécute les scripts ci-dessous dans le bon ordre (section 8.4)
+    utilisateur.sql            Compte GESTIONJEUX et ses privilèges (étape 1, comme SYSTEM)
+    schema_applicatif.sql      Tables et contraintes : clés, NOT NULL, UNIQUE et CHECK (étape 3)
+    packages/                  Packages de l'API : spécifications .pks (étape 4) et corps .pkb (étape 5)
+    insert_data.sql            Données initiales (étape 6)
+    packages_tests/            Packages de tests <entite>_api_test, .pks et .pkb (étape 7)
+    exec_tests.sql             Exécute les 4 suites de tests (fin de install.sql)
+    99_verification.sql        Vérification de l'environnement (modèle : 99_verification.sql de 3gb-docker)
+    raccourci_sys.sql          Commandes à exécuter comme SYS dans VS Code (installation de utPLSQL)
+    raccourci_gestionjeux.sql  Commandes à exécuter comme GESTIONJEUX dans VS Code (vérifications, tests)
     exemples_appels_api.sql    Démonstration des appels de l'API
     build-doc.sh               Génère la documentation de l'API (Javadoc, markdown, site web)
     05_RESET_MANUEL.sql, 06_verification.sql, 08_audit_final.sql
                                Outils de vérification de l'équipe
-    source/                    Packages de l'API (.pks et .pkb)
-    test/                      Packages de tests (<entite>_api_test)
     md/                        Documentation markdown (produit par build-doc.sh)
-    resultat.log               Résultat de l'installation et des tests (produit par creer_env.sql; avec l'installeur, voir 8.4.1)
 .env                           Variables d'environnement réelles (jamais versionné)
 .env.example                   Modèle du fichier .env (à copier en .env)
-.gitattributes                 Fins de ligne LF pour les scripts .sh
+.gitattributes                 Fins de ligne LF pour les scripts .sh, .sql, .pks et .pkb (joués dans le conteneur Linux)
 .gitignore                     Fichiers ignorés par Git (.env, node_modules, journaux)
 docker-compose.yml             Les trois conteneurs, leur réseau et le volume de la base
 README.md                      Ce document
@@ -243,7 +244,7 @@ README.md                      Ce document
 
 ## 8. Installation et déploiement
 
-Cette procédure permet à une autre personne (un membre de l'équipe ou l'enseignante) d'installer le projet à partir de GitHub et d'exécuter ses tests. Elle suit le README du dépôt `3gb-docker` du cours. La section 8.4 couvre la base de données et l'API PL/SQL (livrable 3); la section 8.8 couvre le serveur API REST, la collection Postman et l'interface web (livrable 4).
+Cette procédure permet à une autre personne (un membre de l'équipe ou l'enseignante) d'installer le projet à partir de GitHub et d'exécuter ses tests. Elle suit le README du dépôt `3gb-docker` du cours et le « Rendu attendu » du projet donné par l'enseignante (script `install.sql`). La section 8.4 couvre la base de données, l'API PL/SQL (livrable 3) et le déploiement de l'API; la section 8.8 couvre le serveur API REST, la collection Postman et l'interface web (livrable 4).
 
 ### 8.1 Architecture : trois conteneurs
 
@@ -283,9 +284,9 @@ Les ports sont publiés sur `127.0.0.1` seulement : ils ne sont pas accessibles 
 |---|---|
 | Git | Récupérer le dépôt |
 | Docker Desktop (version récente, démarré, au moins 4 Go de mémoire) | Les trois conteneurs. Sous Windows : WSL 2 (voir ci-dessous). |
-| VS Code et l'extension Oracle SQL Developer | Exécuter les scripts SQL avec le bouton **execute script** (installation manuelle, section 8.4.2, et travail quotidien) |
-| logger 3.1.1 | Journalisation du code PL/SQL. Fourni dans le dépôt (`003_logger_install.sql`) et installé dans GESTIONJEUX par l'installeur (section 8.4.1). Le dossier de logger n'est nécessaire que pour l'installation manuelle (section 8.4.2). |
-| utPLSQL 3.2.3 (`utPLSQL.zip`) | Tests unitaires PL/SQL. À télécharger : installé comme SYS dans FREEPDB1 par l'installeur (section 8.4.1) ou à la main (section 8.4.2). |
+| VS Code et l'extension Oracle SQL Developer | Installer utPLSQL (section 8.4, étape 1) et exécuter des scripts SQL avec le bouton **execute script** au quotidien |
+| logger 3.1.1 | Journalisation du code PL/SQL. Fourni dans le dépôt (`oracle/logger/logger_install.sql`) et installé dans GESTIONJEUX par `install.sql` (section 8.4, étape 2) : rien à télécharger. |
+| utPLSQL 3.2.3 (`utPLSQL.zip`) | Tests unitaires PL/SQL. À télécharger : installé une fois comme SYS dans FREEPDB1, dans VS Code (section 8.4, étape 1). |
 | Postman | Exécuter la collection de tests de l'API (section 8.8, document « Utilisation de Postman ») |
 | node, plsql-md-doc et MkDocs (Python 3) | Générer la documentation de l'API à partir de la Javadoc (`build-doc.sh`) |
 
@@ -317,117 +318,73 @@ docker compose logs -f oracle-db  # attendre la ligne « DATABASE IS READY TO US
 docker compose ps                 # gestionjeux-oracle doit afficher « (healthy) »
 ```
 
-À la création de la base, le conteneur Oracle joue **tout seul** `oracle/init/001_schema_base.sql` (tablespace `TBS_3GB`, rôle `R_APP_3GB` et profil `P_COURS_3GB`). Ce script ne se rejoue jamais tant que le volume `oracle-data` existe. Le conteneur `api` attend que la base soit prête (`healthcheck` et `depends_on` dans `docker-compose.yml`).
+À la création de la base, le conteneur Oracle joue **tout seul** `oracle/init/001_schema_base.sql` (tablespace `TBS_3GB`, rôle `R_APP_3GB` et profil `P_COURS_3GB`). Ce script ne se rejoue jamais tant que le volume `oracle-data` existe. Rien d'autre n'est installé : ni le compte GESTIONJEUX, ni logger, ni utPLSQL. Ils s'installent avec les commandes de la section 8.4. Le conteneur `api` attend que la base soit prête (`healthcheck` et `depends_on` dans `docker-compose.yml`).
 
 À cette étape, `gestionjeux-api` n'est pas encore *healthy* : le compte GESTIONJEUX n'existe pas encore (section 8.4). L'API fait 10 tentatives de connexion, à 5 secondes d'intervalle, puis s'arrête; Docker la relance (`restart: unless-stopped`) jusqu'à ce que le compte existe.
 
 > Si un ancien conteneur Oracle (créé avec `docker run`) occupe déjà le port 1521 (`docker ps` affiche les conteneurs démarrés), changez la valeur de `ORACLE_PORT` dans `.env`, puis relancez `docker compose up -d`; les connexions VS Code utilisent alors ce nouveau port. Les objets de GESTIONJEUX doivent ensuite être installés dans la nouvelle base (section 8.4).
 
-### 8.4 Base de données et API PL/SQL (livrable 3)
+### 8.4 Base de données, API PL/SQL et déploiement (rendu attendu)
 
-Le compte GESTIONJEUX, logger, utPLSQL, les tables, les données, l'API PL/SQL et ses tests s'installent avec **une seule commande**, comme dans le dépôt `3gb-docker` du cours (compte rendu du livrable 3 : « Proposer une installation plus automatisée avec le docker compose »). La section 8.4.2 donne les mêmes étapes, une à une, dans VS Code.
+L'installation suit le « Rendu attendu » du projet donné par l'enseignante : le script `oracle/app/install.sql`, lancé à la main, exécute les autres scripts dans le bon ordre. Le dossier `oracle/` du dépôt est monté sous `/sql` dans le conteneur Oracle (`docker-compose.yml`) : `install.sql` y appelle chaque script par son chemin complet (`@/sql/app/...` et `@/sql/logger/...`), exactement comme l'exemple de l'enseignante.
 
-#### 8.4.1 Installation automatique (recommandée)
-
-1. **Copier utPLSQL dans le conteneur Oracle** (une seule fois par base). Le cadriciel utPLSQL v3.2.3 n'est pas fourni dans le dépôt. Téléchargez `utPLSQL.zip` depuis la page de la version, <https://github.com/utPLSQL/utPLSQL/releases/tag/v.3.2.3> (attention au point dans `v.3.2.3`), puis décompressez-le : vous obtenez un dossier `utPLSQL`, qui contient un sous-dossier `source`. Copiez ce sous-dossier dans le conteneur, en remplaçant le chemin par celui où vous avez décompressé l'archive (sous Windows, il ressemble à `C:\Users\<vous>\Downloads\utPLSQL\source`) :
-
-   ```bash
-   docker compose cp ~/Downloads/utPLSQL/source oracle-db:/tmp/utplsql_source
-   docker compose exec -u root oracle-db chown -R oracle:oinstall /tmp/utplsql_source
-   ```
-
-   La seconde commande est **obligatoire** : `docker compose cp` garde le propriétaire de votre poste, et l'usager `oracle` du conteneur ne pourrait pas écrire dans le dossier (README de `3gb-docker`, section « Installer utPLSQL »).
-
-2. **Lancer l'installeur**, dans un terminal, à la racine du dépôt. L'installeur tourne **dans** le conteneur : la commande est la même sous PowerShell, macOS et Linux.
-
-   ```bash
-   docker compose exec oracle-db bash /sql/00_installer.sh
-   docker compose restart api
-   ```
-
-   Le `restart` relance tout de suite la connexion de l'API avec le compte qui existe désormais (section 8.3).
-
-`oracle/app/00_installer.sh` joue ces étapes dans l'ordre, et ce que chaque script affiche défile à l'écran :
-
-| Étape | Script | Compte | Sautée si |
+| Ordre | Script | Responsabilité | Compte |
 |---|---|---|---|
-| 1 | `002_creer_utilisateur.sql` | SYS | le compte GESTIONJEUX existe déjà |
-| 2 | `003_logger_install.sql` (logger 3.1.1, repris du dépôt `3gb-docker`) | GESTIONJEUX | logger est déjà installé (le rejouer viderait le journal) |
-| 3 | `install_headless_with_trigger.sql` de utPLSQL, dans `/tmp/utplsql_source` | SYS | utPLSQL est déjà installé |
-| 4 | `creer_env.sql` : tables, données, API et tests unitaires | GESTIONJEUX | jamais |
+| 1 | `app/utilisateur.sql` | Crée le compte propriétaire du schéma (GESTIONJEUX) et lui attribue les privilèges nécessaires | SYSTEM |
+| 2 | `logger/logger_install.sql` | Installe logger 3.1.1 | GESTIONJEUX |
+| 3 | `app/schema_applicatif.sql` | Crée les tables et leurs contraintes (après avoir supprimé celles d'une installation précédente) | GESTIONJEUX |
+| 4 | `app/packages/*.pks` | Spécifications : `api_erreurs` et les 4 packages d'API | GESTIONJEUX |
+| 5 | `app/packages/*.pkb` | Corps des 4 packages d'API | GESTIONJEUX |
+| 6 | `app/insert_data.sql` | Insère les données initiales | GESTIONJEUX |
+| 7 | `app/packages_tests/*.pks` et `*.pkb`, puis `app/exec_tests.sql` | Compile les 4 packages de tests utPLSQL, puis exécute les 44 tests | GESTIONJEUX |
 
-L'installeur s'arrête au **premier script en erreur** (`ORA-`, `PLS-`, `SP2-`, erreur de compilation) ou si un test unitaire échoue, et affiche la cause (section 8.7). Corrigez, puis relancez la même commande : les étapes déjà faites sont sautées. **Attention : chaque lancement rejoue `creer_env.sql`, qui supprime et recrée les objets du projet et leurs données.**
+Une base neuve ne contient ni le compte GESTIONJEUX, ni logger, ni utPLSQL (section 8.3) : les étapes ci-dessous les installent. Les commandes `docker compose` se lancent dans un terminal, à la racine du dépôt; elles sont les mêmes sous PowerShell, macOS et Linux. Les mots de passe sont ceux de `.env.example` : `ORACLE_PASSWORD` pour `system` et `sys`, `APP_USER_PASSWORD` pour `gestionjeux`.
 
-Résultat attendu, à la fin :
-
-```text
-Tests unitaires : 44 tests, 0 failed, 0 errored, 0 disabled, 0 warning(s)
-```
-
-Le dossier `oracle/app/` est monté en lecture seule dans le conteneur (`/sql`). L'installeur travaille donc dans une copie des scripts, `/tmp/gestionjeux`, dont il retire les fins de ligne Windows (dépôt cloné sous Windows); c'est là que `creer_env.sql` écrit `resultat.log`. Pour le copier dans `oracle/app/`, puis le vérifier comme à l'étape 6 de la section 8.4.2 :
-
-```bash
-docker compose cp oracle-db:/tmp/gestionjeux/resultat.log oracle/app/resultat.log
-```
-
-utPLSQL et logger sont installés dans la base, donc dans le volume `oracle-data` : ils survivent aux redémarrages et à `docker compose down`, mais doivent être réinstallés après un `docker compose down -v` (étape 1, puis l'installeur).
-
-> Les mots de passe de l'installeur sont ceux du `.env.example`. Si vous les avez changés, modifiez aussi `002_creer_utilisateur.sql` (`DEFINE app_user` et `DEFINE app_password`) et le haut de `00_installer.sh` (`APP_USER` et `APP_PASSWORD`). Au besoin, remplacez aussi l'adresse `host` de la règle du débogueur dans `002_creer_utilisateur.sql` avant le premier lancement (document « Configuration du débogueur »).
-
-#### 8.4.2 Installation manuelle dans VS Code
-
-Les mêmes étapes peuvent être faites une à une, comme dans les documents « Installation et utilisation de utPLSQ-framework » et « Installation et utilisation de Logger ». Les commandes se trouvent aussi dans `oracle/app/raccourci_sys.sql` et `oracle/app/raccourci_gestionjeux.sql`. Dans VS Code, sélectionner les lignes, puis les exécuter ensemble avec le bouton **execute script** (document « Installation et utilisation de Logger »). Remplacer les chemins par ceux de votre poste. Les connexions VS Code utilisent l'hôte `localhost`, le port `1521` et le service `FREEPDB1`.
-
-1. **Créer l'utilisateur GESTIONJEUX** (une seule fois par base, comme **SYS**). Les valeurs `DEFINE app_user` et `DEFINE app_password` de `oracle/app/002_creer_utilisateur.sql` doivent être celles de `APP_USER` et `APP_USER_PASSWORD` dans `.env`. Au besoin, remplacer aussi l'adresse `host` de la règle du débogueur (document « Configuration du débogueur »). Dans VS Code, connecté comme **SYS** (mot de passe : `ORACLE_PASSWORD` du `.env`), étape 3 de `raccourci_sys.sql` :
+1. **Installer utPLSQL** dans VS Code (une seule fois par base, **avant** `install.sql`, qui compile et exécute les tests), selon le document « Installation et utilisation de utPLSQ-framework ». Téléchargez `utPLSQL.zip` depuis <https://github.com/utPLSQL/utPLSQL/releases/tag/v.3.2.3> (version 3.2.3; attention au point dans `v.3.2.3`), puis décompressez-le. Connecté comme **SYS** (rôle SYSDBA; hôte `localhost`, port `1521`, service `FREEPDB1`; mot de passe `ORACLE_PASSWORD`), exécutez les deux lignes ensemble avec le bouton **execute script**, avec le chemin du dossier `source` décompressé :
 
    ```sql
-   cd "C:\chemin\vers\le\depot\oracle\app"
-   @002_creer_utilisateur.sql
-   ```
-
-   Puis, dans un terminal, à la racine du dépôt : `docker compose restart api`. Le `restart` relance tout de suite la connexion de l'API avec le nouveau compte; sans lui, il faut attendre sa prochaine tentative.
-
-   Créer ensuite une connexion VS Code pour **GESTIONJEUX** (mot de passe : `APP_USER_PASSWORD` du `.env`). Toutes les étapes suivantes, sauf l'étape 2, se font avec cette connexion, jamais avec SYS.
-
-2. **Installer utPLSQL** (une seule fois par base), selon le document « Installation et utilisation de utPLSQ-framework ». Dans VS Code, connecté comme **SYS** :
-
-   ```sql
-   ALTER SESSION SET CONTAINER = FREEPDB1;
    cd "C:\chemin\vers\utPLSQL\source"
    @install_headless_with_trigger.sql
    ```
 
-3. **Installer logger 3.1.1 dans GESTIONJEUX** (une seule fois par base), selon le document « Installation et utilisation de Logger ». Les droits de son étape 3 sont déjà donnés par `002_creer_utilisateur.sql` :
+2. **Installer la base du projet** (compte, logger, tables, packages, données et tests), dans un terminal :
 
-   ```sql
-   cd "C:\chemin\vers\logger_3.1.1"
-   @logger_install.sql
+   ```bash
+   docker compose exec oracle-db sqlplus "system/Oracle3GB_2026@//localhost:1521/FREEPDB1" "@/sql/app/install.sql"
    ```
 
-4. **Vérifier utPLSQL et les droits du débogueur** :
+   `install.sql` exécute l'étape 1 du tableau comme SYSTEM, puis se connecte comme GESTIONJEUX (`CONNECT`) pour les étapes 2 à 7. Résultat attendu, à la fin : 19 rangées au statut `VALID` (la spécification de `api_erreurs`, qui n'a pas de corps, puis la spécification et le corps de logger, des 4 packages d'API et des 4 packages de tests), aucune erreur de compilation (`no rows selected`), puis `44 tests, 0 failed, 0 errored, 0 disabled, 0 warning(s)`. Il peut être relancé autant de fois que nécessaire, par exemple après la modification d'un script : le compte existant est gardé, logger est réinstallé et les tables sont recréées. **Attention : il remet les données de départ.**
 
-   ```sql
-   select substr(ut.version(),1,60) as ut_version from dual;
-   SELECT * FROM USER_SYS_PRIVS WHERE PRIVILEGE LIKE 'DEBUG%';
+3. **Redémarrer l'API**, pour qu'elle se connecte tout de suite avec le compte GESTIONJEUX (section 8.3) et qu'elle utilise les packages recompilés :
+
+   ```bash
+   docker compose restart api
    ```
 
-5. **Créer l'environnement et exécuter les tests** :
+4. **Vérifier l'environnement** :
 
-   ```sql
-   cd "C:\chemin\vers\le\depot\oracle\app"
-   @@creer_env.sql
+   ```bash
+   docker compose exec oracle-db sqlplus -s "gestionjeux/MotDePasseJeux@//localhost:1521/FREEPDB1" "@/sql/app/99_verification.sql"
    ```
 
-   Le script vérifie que logger et utPLSQL sont présents, supprime les objets du projet (logger est gardé), crée les tables et leurs contraintes, insère les données initiales, compile `api_erreurs`, les 4 packages d'API et les 4 packages de tests, puis exécute les tests. Tout ce qu'il affiche est aussi écrit dans `oracle/app/resultat.log`. Il peut être relancé autant de fois que nécessaire. **Attention : il supprime et recrée les objets du projet et leurs données.**
+   Attendu : PDB `FREEPDB1`, usager `GESTIONJEUX`, 10 tables du projet, 4 lignes dans JEU et aucun package invalide.
 
-6. **Vérifier `resultat.log`** :
+**Déployer l'API** après une modification de `backend/` qui touche l'image (par exemple une nouvelle dépendance dans `package.json`) : reconstruire l'image sans cache, relancer les conteneurs, puis vérifier qu'une dépendance (ici `cors`) est bien installée dans l'image.
 
-   - au début, les deux rangées de `LOGGER` (statut `VALID`) et la version de utPLSQL (`UT_VERSION`);
-   - le statut `VALID` pour `LOGGER`, `API_ERREURS`, les 4 packages d'API et les 4 packages de tests;
-   - aucune rangée dans la liste des erreurs de compilation (`user_errors`);
-   - à la fin du rapport de utPLSQL : `44 tests, 0 failed, 0 errored, 0 disabled, 0 warning(s)`.
+```bash
+docker compose build --no-cache api
+docker compose up -d
+docker compose exec api ls /app/node_modules/cors
+```
 
-Commandes utiles ensuite (connecté comme GESTIONJEUX, dans le dossier `oracle/app/`) :
+Notes :
+
+- **Repartir d'une base neuve** (sans compte, logger ni utPLSQL), par exemple pour vérifier toute l'installation : `docker compose down -v` (**efface toutes les données de la base**), puis `docker compose up -d --build` et l'attente de la section 8.3, puis les étapes 1 à 4 ci-dessus.
+- Le compte, logger et utPLSQL sont gardés dans le volume `oracle-data` : ils survivent aux redémarrages et à `docker compose down`, mais pas à `docker compose down -v`. L'étape 1 ne se fait donc qu'une fois par base.
+- Si vous changez les mots de passe du `.env`, changez-les aussi dans les commandes ci-dessus, dans les deux lignes `CONNECT` de `install.sql` et dans `utilisateur.sql` (`DEFINE app_user` et `DEFINE app_password`). Au besoin, remplacez aussi l'adresse `host` de la règle du débogueur dans `utilisateur.sql` avant l'étape 2 (document « Configuration du débogueur »).
+- `install.sql` utilise les chemins du conteneur (`/sql/...`) : il se lance avec `docker compose exec`, pas dans VS Code. Dans VS Code, `oracle/app/raccourci_sys.sql` (installation de utPLSQL) et `oracle/app/raccourci_gestionjeux.sql` (vérifications et tests) reprennent l'idée des raccourcis de l'exemple `cours.zip`.
+
+Commandes utiles dans VS Code (connecté comme GESTIONJEUX, après `cd` vers le dossier `oracle/app/` du dépôt) :
 
 | Commande | Utilité |
 |---|---|
@@ -435,11 +392,11 @@ Commandes utiles ensuite (connecté comme GESTIONJEUX, dans le dossier `oracle/a
 | `@@exemples_appels_api.sql` | Démontrer les appels de l'API et ses erreurs (les changements sont annulés à la fin) |
 | `SELECT id, logger_level, scope, text FROM logger_logs ORDER BY id DESC;` | Lire les traces de logger, les plus récentes en premier |
 
-**Documentation de l'API (Javadoc)** : `oracle/app/build-doc.sh` génère les fichiers markdown du répertoire `oracle/app/md/` avec plsql-md-doc, puis le site web avec MkDocs, selon le document « Génération de sites de documentation à partir de la JavaDoc ». Avant la première utilisation : installer plsql-md-doc et MkDocs, créer l'entrée `gestionjeux` dans le fichier `config.json` de plsql-md-doc (source : `oracle/app/source`; sortie : `oracle/app/md`), puis remplacer les chemins du script.
+**Documentation de l'API (Javadoc)** : `oracle/app/build-doc.sh` génère les fichiers markdown du répertoire `oracle/app/md/` avec plsql-md-doc, puis le site web avec MkDocs, selon le document « Génération de sites de documentation à partir de la JavaDoc ». Avant la première utilisation : installer plsql-md-doc et MkDocs, créer l'entrée `gestionjeux` dans le fichier `config.json` de plsql-md-doc (source : `oracle/app/packages`; sortie : `oracle/app/md`), puis remplacer les chemins du script.
 
 ### 8.5 Valider la chaîne complète
 
-Une fois le compte GESTIONJEUX créé (section 8.4) :
+Une fois `install.sql` exécuté et l'API redémarrée (section 8.4, étapes 2 et 3) :
 
 ```bash
 docker compose ps                            # les 3 conteneurs « (healthy) » (environ une minute pour l'API)
@@ -449,7 +406,7 @@ curl.exe http://localhost:8080/api/sante     # la même réponse, mais relayée 
 
 Résultat attendu : `{"statut":"ok","oracle":{...,"PDB":"FREEPDB1","USAGER":"GESTIONJEUX"}}`. Si le premier appel fonctionne et pas le second, le problème est dans `nginx/default.conf`. La même vérification se fait dans Postman : `GET http://localhost:3010/api/sante`.
 
-Une fois `creer_env.sql` exécuté (section 8.4, par l'installeur ou à la main), ouvrir `http://localhost:8080` dans le navigateur : la page « Gestion des jeux vidéo » affiche les 4 jeux de `02_peuplement.sql` (section 8.8).
+Ouvrir ensuite `http://localhost:8080` dans le navigateur : la page « Gestion des jeux vidéo » affiche les 4 jeux de `insert_data.sql`, et son menu mène aux pages des genres, des concepteurs et des plateformes (section 8.8).
 
 **Santé des conteneurs et redémarrage automatique** (`docker-compose.yml`) :
 
@@ -478,9 +435,9 @@ Cette commande démarre les conteneurs arrêtés, puis copie dans le conteneur `
 |---|---|
 | `frontend/*.html`, `*.js`, `*.css` | Rien : rafraîchir le navigateur |
 | `backend/src/*.js`, `*.mjs` | Rien, si `docker compose watch` tourne |
-| `backend/package.json` (nouvelle dépendance) | `docker compose up -d --build api` |
+| `backend/package.json` (nouvelle dépendance) | `docker compose build --no-cache api`, puis `docker compose up -d` (section 8.4, « Déployer l'API ») |
 | `nginx/default.conf` | `docker compose restart web` |
-| `oracle/app/*.sql` | Rejouer le script dans VS Code, ou relancer l'installeur (section 8.4.1), qui rejoue `creer_env.sql` et remet les données de départ |
+| Un script de `oracle/app/` ou de `oracle/logger/` | Relancer l'étape 2 de la section 8.4 (`install.sql`), qui recrée les tables et les packages et remet les données de départ, puis `docker compose restart api` |
 | `.env` | `docker compose up -d` (recrée les conteneurs) |
 | Après un `git pull` | `docker compose up -d --build`, puis `docker compose watch` |
 
@@ -492,7 +449,7 @@ Cette commande démarre les conteneurs arrêtés, puis copie dans le conteneur `
 | `docker compose exec api sh` | Terminal dans le conteneur Node |
 | `docker compose restart api` | Redémarrer un seul service |
 | `docker compose down` | Arrêter les conteneurs : **les données de la base sont gardées** |
-| `docker compose down -v` | Arrêter **et effacer la base** : il faut ensuite refaire toute la section 8.4 |
+| `docker compose down -v` | Arrêter **et effacer la base** : au prochain `docker compose up -d`, la base est neuve (ni compte, ni logger, ni utPLSQL) et il faut refaire toute la section 8.4 |
 
 ### 8.7 Problèmes fréquents
 
@@ -500,25 +457,25 @@ Cette commande démarre les conteneurs arrêtés, puis copie dans le conteneur `
 |---|---|
 | `port is already allocated` ou `address already in use` | Un autre programme, ou un ancien conteneur Oracle, occupe le port 1521, 3010 ou 8080. Changer `ORACLE_PORT`, `API_PORT` ou `WEB_PORT` dans `.env` (par exemple `WEB_PORT=8081`), puis `docker compose up -d`. Pour trouver le programme : `lsof -i :8080` (Mac) ou `netstat -ano \| findstr :8080` (Windows). |
 | Oracle redémarre en boucle ou reste `unhealthy` | Presque toujours un manque de mémoire : Docker Desktop, Settings, Resources, Memory à au moins 4 Go. |
-| `ORA-01017` dans le journal de l'API (`[db] Tentative .../10 echouee`), ou `/api/sante` répond `503` | Le compte GESTIONJEUX n'existe pas encore (section 8.4) ou `.env` ne correspond pas à `002_creer_utilisateur.sql`. Corriger, puis `docker compose up -d` si `.env` a changé, sinon `docker compose restart api`. |
+| `ORA-01017` dans le journal de l'API (`[db] Tentative .../10 echouee`), ou `/api/sante` répond `503` | Le compte GESTIONJEUX n'existe pas encore (section 8.4, étape 2) ou `.env` ne correspond pas à `utilisateur.sql`. Corriger, puis `docker compose up -d` si `.env` a changé, sinon `docker compose restart api`. |
 | `ORA-28000` (compte verrouillé) dans le journal de l'API | Le profil `P_COURS_3GB` (`001_schema_base.sql`) verrouille un compte après 10 connexions refusées (`FAILED_LOGIN_ATTEMPTS 10`), et l'API refait 10 tentatives à chaque démarrage. Corriger d'abord le mot de passe du `.env` (ligne `ORA-01017`), puis, connecté comme SYS : `ALTER USER gestionjeux ACCOUNT UNLOCK;`, et enfin `docker compose up -d`. |
 | `502 Bad Gateway` ou `"title":"API injoignable"` sur `localhost:8080/api/...` | nginx fonctionne, mais pas l'API : `docker compose logs --tail 40 api` en donne la cause. |
-| `ORA-04068` ou `ORA-04061` après un `creer_env.sql` | Les packages ont été recréés pendant que l'API était connectée : `docker compose restart api`. |
+| `ORA-04068` ou `ORA-04061` après un `install.sql` | Les packages ont été recréés pendant que l'API était connectée : `docker compose restart api`. |
+| « Erreur interne du serveur » sur une page web, ou aucun package du projet dans VS Code (seulement `LOGGER`) | Les packages ne sont pas installés : relancer l'étape 2 de la section 8.4 et vérifier, à la fin, les 19 rangées `VALID` et les 44 tests réussis, puis `docker compose restart api`. |
 | `ORA-01804` au démarrage d'Oracle | L'image Oracle n'est pas celle qui a créé la base. Le projet utilise `gvenzl/oracle-free:23.26.3-slim`; si la base a été créée en 23.26.2 (`docker compose exec oracle-db sqlplus -v`), retirer le `#` devant `ORACLE_TAG=23.26.2-slim` dans `.env`, puis `docker compose up -d`. |
-| `*** ECHEC : connexion SYS impossible` (installeur) | La base n'est pas encore prête (attendre « (healthy) » dans `docker compose ps`), ou le mot de passe SYS n'est pas `ORACLE_PASSWORD` du `.env`. |
-| `*** ECHEC : connexion de gestionjeux impossible` (installeur) | Le mot de passe de GESTIONJEUX n'est pas le même dans `.env`, `002_creer_utilisateur.sql` et le haut de `00_installer.sh`. |
-| `*** ECHEC : utPLSQL absent.` ou `droits du dossier de utPLSQL.` (installeur) | Faire l'étape 1 de la section 8.4.1 (copie du dossier `source`, puis `chown`), puis relancer l'installeur. |
-| `Enter value for action_type:` en boucle (installation de utPLSQL sans le `chown`) | Ctrl-C, faire le `chown` de l'étape 1 de la section 8.4.1, puis relancer l'installeur : il voit que le schéma `UT3` existe sans ses synonymes publics et joue `create_synonyms_and_grants_for_public.sql`, comme le README de `3gb-docker`. |
-| `$'\r': command not found` en lançant `00_installer.sh` | Le fichier a des fins de ligne Windows (CRLF), alors que `.gitattributes` exige LF pour les `.sh`. Dans VS Code, cliquer sur `CRLF` dans la barre d'état, choisir `LF`, enregistrer, puis relancer. |
-| `*** ECHEC : des tests unitaires échouent` (installeur) | Lire le rapport de utPLSQL affiché juste au-dessus (aussi dans `resultat.log`, section 8.4.1), corriger le package ou son test, puis relancer. |
-| Aucune rangée `LOGGER` au début de `resultat.log` | logger n'est pas installé dans GESTIONJEUX : relancer l'installeur (section 8.4.1), ou refaire l'étape 3 de la section 8.4.2, connecté comme GESTIONJEUX. |
-| Une erreur à la requête `ut_version` au début de `resultat.log` | utPLSQL n'est pas installé : étape 1 de la section 8.4.1, puis relancer l'installeur; ou étape 2 de la section 8.4.2, connecté comme SYS. |
-| `resultat.log` n'est pas créé, ou un script appelé avec `@@` est introuvable | Installation manuelle : la commande `cd` ne vise pas le dossier `oracle/app/` du dépôt. Avec l'installeur, `resultat.log` est écrit dans le conteneur (section 8.4.1). |
-| Une seule instruction s'exécute | Sélectionner les lignes, puis les exécuter ensemble avec le bouton **execute script**, comme indiqué au début de la section 8.4.2. |
+| `ORA-01017`, `ORA-01033` ou `ORA-12514` au début de `install.sql` ou à une autre commande de la section 8.4 | La base n'est pas encore prête (attendre « (healthy) » dans `docker compose ps`), ou un mot de passe n'est pas celui du `.env` : `ORACLE_PASSWORD` pour `system` (commande et premier `CONNECT` de `install.sql`), `APP_USER_PASSWORD` pour `gestionjeux` (second `CONNECT` et `utilisateur.sql`). |
+| `ORA-01920` à l'étape 1 de la section 8.4 (utPLSQL) | Le compte `UT3` existe déjà : utPLSQL est déjà installé dans cette base (vérification : étape 3 de `raccourci_sys.sql`). Passer à l'étape 2. |
+| `SP2-0310: unable to open file "/sql/app/install.sql"` | Le conteneur Oracle a été créé avec l'ancien montage (`./oracle/app:/sql`) : `docker compose up -d` le recrée avec le montage `./oracle:/sql` (la base est gardée). Vérifier avec `docker compose exec oracle-db ls /sql/app`. |
+| `SP2-0310` ou `SP2-0042` dans le conteneur, sur des lignes qui semblent correctes | Fins de ligne Windows (CRLF) : le dépôt a été cloné sous Windows avant l'ajout des règles de `.gitattributes`. Cloner le dépôt de nouveau (les scripts `.sql`, `.pks` et `.pkb` sont alors en LF), ou, dans VS Code, passer le fichier en `LF` (barre d'état). |
+| `PLS-00201` sur `UT.EXPECT` ou `UT.RUN` à la fin de `install.sql` | utPLSQL n'est pas installé : faire l'étape 1 de la section 8.4 (comme SYS), puis relancer l'étape 2. Les tables, les packages d'API et les données sont quand même installés. |
+| La fin de `install.sql` n'affiche pas `0 failed, 0 errored` | Lire le rapport de utPLSQL, corriger le package ou son test, puis relancer l'étape 2 de la section 8.4. |
+| `SP2-0310` sur un fichier `exec_tests.sql` ou `exemples_appels_api.sql` dans VS Code | La commande `cd` doit d'abord viser le dossier `oracle/app/` du dépôt (`raccourci_gestionjeux.sql`). |
+| `SQL>` reste affiché après une commande `docker compose exec` | Le script joué ne se termine pas par `EXIT` (un package seul, par exemple) : taper `exit`. `install.sql` et `99_verification.sql` se terminent par `EXIT`. |
+| Dans VS Code, une seule instruction s'exécute | Sélectionner les lignes, puis les exécuter ensemble avec le bouton **execute script** (étape 1 de la section 8.4). |
 
 ### 8.8 Serveur API REST et interface web (livrable 4)
 
-Les conteneurs de la section 8.3 servent le livrable 4 : l'API répond sur `http://localhost:3010/api/...` (accès direct, pour Postman) et sur `http://localhost:8080/api/...` (par nginx, pour la page web). Chaque entité a un routeur, un contrôleur et un fichier d'accès aux données (`backend/src/routes/`, `controllers/` et `donnees/`), sur le modèle du gabarit `voitures` du dépôt `3gb-docker` (avec `donnees/` à la place de `models/`). Les routeurs sont branchés dans `server.js`, avant le middleware 404.
+Les conteneurs de la section 8.3 servent le livrable 4 : l'API répond sur `http://localhost:3010/api/...` (accès direct, pour Postman) et sur `http://localhost:8080/api/...` (par nginx, pour les pages web). Chaque entité a un routeur, un contrôleur et un fichier d'accès aux données (`backend/src/routes/`, `controllers/` et `donnees/`), sur le modèle du gabarit `voitures` du dépôt `3gb-docker` (avec `donnees/` à la place de `models/`). Les routeurs sont branchés dans `server.js`, avant le middleware 404.
 
 **Routes.** Toutes les routes sont préfixées par `/api`. Les quatre entités ont les mêmes cinq routes; seul le nom change (`jeux`, `genres`, `concepteurs`, `plateformes`). Les verbes et les codes HTTP sont ceux de la Leçon 10 (diapos 23 et 40).
 
@@ -566,7 +523,9 @@ La collection contient 66 requêtes, chacune avec ses tests automatiques (`pm.te
 
 Les cas nominaux créent leur propre rangée, puis la suppriment : la collection peut être relancée sans réinitialiser la base.
 
-**Interface web.** La page `http://localhost:8080` fait toutes les opérations CRUD sur l'entité JEU, comme la page `cours` fournie en exemple (Projet de session, livrable 4). Ses visuels et sa logique sont repris de `cours.html`, `cours.css`, `cours.js`, `events.js`, `api.js` et `ui.js` du dépôt `3gb-docker`, adaptés à la table JEU. Les fichiers suivent l'organisation de la Leçon 12 (diapos 6 et 21).
+**Interface web.** Le site `http://localhost:8080` a une page par entité, avec toutes les opérations CRUD, comme la page `cours` fournie en exemple (Projet de session, livrable 4) : les jeux (`index.html`, la page d'accueil), les genres (`genres.html`), les concepteurs (`concepteurs.html`) et les plateformes (`plateformes.html`). Un menu, en haut de chaque page, mène aux trois autres; la page affichée y est en bleu. Les visuels et la logique sont repris de `cours.html`, `cours.css`, `cours.js`, `events.js`, `api.js` et `ui.js` du dépôt `3gb-docker`. Les fichiers suivent l'organisation de la Leçon 12 (diapos 6 et 21) : chaque page a son fichier HTML, et les quatre pages partagent `style.css`, `api.js`, `ui.js`, `event.js` et `app.js`.
+
+**Page des jeux** (`index.html`), adaptée à la table JEU :
 
 | Section de la page | Cas d'utilisation | Appels à l'API |
 |---|---|---|
@@ -577,8 +536,16 @@ Les cas nominaux créent leur propre rangée, puis la suppriment : la collection
 | « Supprimer », puis « Oui, supprimer » dans le dialogue de confirmation | CU-08 | `DELETE /api/jeux/{id}` |
 | Liste des jeux, 5 par page (« Précédent », « Suivant »); un clic sur une ligne affiche le jeu | CU-03 | `GET /api/jeux?debut=…&limite=5` |
 
-- La page appelle l'API par l'adresse relative `/api` (Leçon 12, diapo 23) : nginx relaie l'appel au conteneur `api`, sans CORS.
-- Avant l'envoi, elle vérifie que le titre est présent, que le prix est un nombre positif ou nul, et qu'un genre et un concepteur sont choisis. Les messages s'affichent sous les champs.
-- Quand l'API refuse une requête (404, 400, 409, ou 502 de nginx), la page affiche en rouge le message de l'API (`detail` du document JSON:API), par exemple « Le jeu 999 est introuvable. » (Leçon 12, diapos 18 à 20).
-- Les plateformes d'un jeu sont affichées, mais la page ne les modifie pas : l'API ne gère pas la table JEU_PLATEFORME.
+**Pages des genres, des concepteurs et des plateformes** : mêmes sections et mêmes boutons que la page des jeux, avec les colonnes de leur table. Le code est commun : `app.js` décrit chaque entité (ressource de l'API, identifiant, champs, colonnes de la liste et messages), et la deuxième partie de `event.js` fait le reste.
+
+| Page | Champs du formulaire | Colonnes de la liste | Appels à l'API |
+|---|---|---|---|
+| `genres.html` | nom (obligatoire, 50 caractères), description (255) | ID, nom, description | `GET`, `POST`, `PUT` et `DELETE` sur `/api/genres` et `/api/genres/{id}` |
+| `concepteurs.html` | nom (obligatoire, 100 caractères), pays (500) | ID, nom, pays | les mêmes, sur `/api/concepteurs` |
+| `plateformes.html` | nom (obligatoire, 50 caractères) | ID, nom | les mêmes, sur `/api/plateformes` |
+
+- Les pages appellent l'API par l'adresse relative `/api` (Leçon 12, diapo 23) : nginx relaie l'appel au conteneur `api`, sans CORS.
+- Avant l'envoi, la page des jeux vérifie que le titre est présent, que le prix est un nombre positif ou nul, et qu'un genre et un concepteur sont choisis; les autres pages vérifient que le nom est présent. Les messages s'affichent sous les champs, et la longueur de chaque champ est limitée à celle de sa colonne (attribut `maxlength`).
+- Quand l'API refuse une requête (404, 400, 409, ou 502 de nginx), la page affiche en rouge le message de l'API (`detail` du document JSON:API), par exemple « Le jeu 999 est introuvable. » (Leçon 12, diapos 18 à 20). Un genre, un concepteur ou une plateforme encore utilisé par un jeu ne peut pas être supprimé : l'API répond 409, et son message s'affiche.
+- Les plateformes d'un jeu sont affichées sur la page des jeux, mais aucune page ne modifie l'association entre un jeu et ses plateformes : l'API ne gère pas la table JEU_PLATEFORME (la page des plateformes gère seulement la table PLATEFORME).
 - Une modification ne vide pas un champ facultatif : les fonctions `_update` gardent la valeur actuelle quand un paramètre est vide (`COALESCE`).
